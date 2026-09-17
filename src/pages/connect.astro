@@ -2,11 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import ContactForm from '../components/ContactForm.astro';
+import { Image } from 'astro:assets';
+import contactHero from '../assets/contact-hero.jpg';
+import lotusIcon from '../assets/lotus-icon.png';
 ---
 
 <BaseLayout title="Connect" description="Get in touch with Jarin Wadiwalla for sound healing sessions, community circles, or general inquiries.">
   <Hero
-    image="/images/contact-hero.jpg"
+    image={contactHero}
     imageAlt="Connect with Jarin Wadiwalla"
     overlay={false}
   />
@@ -15,7 +18,7 @@ import ContactForm from '../components/ContactForm.astro';
   <section class="py-24 px-6 bg-warm-50">
     <div class="max-w-2xl mx-auto">
       <div class="text-center mb-12">
-        <img src="/images/lotus-icon.png" alt="" aria-hidden="true" class="h-12 w-auto mx-auto mb-5 opacity-80" />
+        <Image src={lotusIcon} alt="" aria-hidden="true" width={96} widths={[48, 96]} sizes="48px" loading="lazy" decoding="async" class="h-12 w-auto mx-auto mb-5 opacity-80" />
         <h2 class="text-5xl md:text-6xl italic text-warm-800 mb-3">Get in Touch</h2>
         <p class="font-body text-warm-600 max-w-md mx-auto leading-relaxed">
           Whether you're drawn to sound, to circle, or simply curious — I'd love to hear from you.

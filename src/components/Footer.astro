@@ -1,12 +1,19 @@
 ---
+import { Image } from 'astro:assets';
 import SubstackSubscribe from './SubstackSubscribe.astro';
+import logo from '../assets/logo.png';
 ---
 
 <footer class="relative bg-warm-100 border-t border-warm-200/50 overflow-hidden">
-  <img
-    src="/images/logo.png"
+  <Image
+    src={logo}
     alt=""
     aria-hidden="true"
+    width={896}
+    widths={[448, 896]}
+    sizes="448px"
+    loading="lazy"
+    decoding="async"
     class="absolute left-6 top-1/2 -translate-y-1/2 h-[28rem] w-auto opacity-[0.06] pointer-events-none select-none"
   />
   <div class="max-w-2xl mx-auto px-6 py-16 relative">

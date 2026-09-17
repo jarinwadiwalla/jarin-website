@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import jarinAbout from '../assets/jarin-about.jpg';
 ---
 
 <BaseLayout title="About" description="Jarin Wadiwalla — wellness support for all life stages through Acutonics® vibrational sound therapy and community-centered grief work.">
@@ -15,11 +17,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="w-24 h-px bg-warm-300 mx-auto mb-16"></div>
 
       <div class="flex flex-col md:flex-row gap-12 items-start">
-        <img
-          src="/images/jarin-about.jpg"
+        <Image
+          src={jarinAbout}
           alt="Jarin Wadiwalla portrait"
+          width={640}
+          widths={[320, 640, 960]}
+          sizes="(min-width: 768px) 320px, 100vw"
           class="w-full md:w-80 rounded-lg shadow-sm object-cover"
           loading="eager"
+          fetchpriority="high"
         />
         <div class="space-y-6 font-body text-warm-700 leading-relaxed">
           <p>

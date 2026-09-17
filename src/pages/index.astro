@@ -1,6 +1,12 @@
 ---
+import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Carousel from '../components/Carousel.astro';
+import lotusIcon from '../assets/lotus-icon.png';
+import heroHome from '../assets/hero-home.jpg';
+
+// The hero poster is what people actually see first, so keep it small and eager.
+const heroPoster = await getImage({ src: heroHome, width: 1280, format: 'webp', quality: 55 });
 
 const pillars = [
   {
@@ -23,17 +29,19 @@ const pillars = [
 
 <BaseLayout title="Home">
   <section class="relative min-h-screen w-full overflow-hidden bg-warm-900">
-    <!-- Full-screen background video -->
+    <!-- Full-screen background video.
+         The poster paints immediately; the video itself is attached after load
+         (and skipped on save-data / slow links) so it never blocks first paint. -->
     <video
-      autoplay
+      id="hero-video"
       muted
       loop
       playsinline
-      poster="/images/hero-home.jpg"
+      preload="none"
+      poster={heroPoster.src}
+      data-src="/images/lotus.mp4"
       class="absolute inset-0 w-full h-full object-cover"
-    >
-      <source src="/images/lotus.mp4" type="video/mp4" />
-    </video>
+    ></video>
 
     <!-- Elegant gradient overlay for depth + contrast -->
     <div class="absolute inset-0 bg-gradient-to-b from-warm-900/55 via-warm-900/20 to-warm-900/75"></div>
@@ -54,10 +62,14 @@ const pillars = [
             rel="noopener noreferrer"
             class="group flex flex-col items-center gap-5"
           >
-            <img
-              src="/images/lotus-icon.png"
+            <Image
+              src={lotusIcon}
               alt=""
               aria-hidden="true"
+              width={192}
+              widths={[96, 192]}
+              sizes="96px"
+              loading="eager"
               class="h-20 md:h-24 w-auto drop-shadow-[0_4px_14px_rgba(0,0,0,0.4)] transition-all duration-500 ease-out opacity-95 group-hover:opacity-100 group-hover:scale-110 group-hover:-translate-y-1"
             />
             <h2 class="text-2xl md:text-3xl text-white tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
@@ -73,4 +85,25 @@ const pillars = [
   </section>
 
   <Carousel />
+
+  <script>
+    // Load the background video only once the page is done and the connection
+    // can spare it. Poster-only is an acceptable fallback everywhere else.
+    const video = document.getElementById('hero-video') as HTMLVideoElement | null;
+    const src = video?.dataset.src;
+    if (video && src) {
+      const conn = (navigator as any).connection;
+      const cheap = !conn || (!conn.saveData && !/2g/.test(conn.effectiveType || ''));
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (cheap && !reduced) {
+        const load = () => {
+          video.src = src;
+          video.load();
+          video.play().catch(() => {});
+        };
+        if (document.readyState === 'complete') load();
+        else window.addEventListener('load', load, { once: true });
+      }
+    }
+  </script>
 </BaseLayout>

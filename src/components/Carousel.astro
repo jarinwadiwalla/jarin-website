@@ -1,19 +1,21 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
+import { Image, getImage } from 'astro:assets';
 
-// Auto-load every image dropped into public/images/carousel/
-const dir = path.join(process.cwd(), 'public', 'images', 'carousel');
-let files: string[] = [];
-try {
-  files = fs
-    .readdirSync(dir)
-    .filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-} catch {
-  files = [];
-}
-const images = files.map((f) => `/images/carousel/${encodeURIComponent(f)}`);
+// Auto-load every image dropped into src/assets/carousel/
+const modules = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/carousel/*.{jpeg,jpg,png,webp,avif}',
+  { eager: true },
+);
+
+const images = Object.entries(modules)
+  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+  .map(([, mod]) => mod.default);
+
+// Thumbnails are tiny; the lightbox needs a real one, so build that separately
+// and only fetch it when a photo is actually opened.
+const fullSizes = await Promise.all(
+  images.map((img) => getImage({ src: img, width: 1200, format: 'webp', quality: 68 })),
+);
 ---
 
 {images.length > 0 && (
@@ -37,16 +39,22 @@ const images = files.map((f) => `/images/carousel/${encodeURIComponent(f)}`);
       )}
 
       <div class="strip flex gap-4 md:gap-5 overflow-x-auto scroll-smooth snap-x no-scrollbar py-2">
-        {images.map((src, i) => (
+        {images.map((img, i) => (
           <button
             class="strip-item snap-start shrink-0 w-56 md:w-72 aspect-[3/4] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group"
             data-index={i}
+            data-full={fullSizes[i].src}
             aria-label={`Enlarge photo ${i + 1}`}
           >
-            <img
-              src={src}
+            <Image
+              src={img}
               alt=""
+              width={576}
+              widths={[288, 576]}
+              sizes="(min-width: 768px) 288px, 224px"
+              quality={70}
               loading="lazy"
+              decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             />
           </button>
@@ -74,7 +82,7 @@ const images = files.map((f) => `/images/carousel/${encodeURIComponent(f)}`);
     const strip = root.querySelector<HTMLElement>('.strip');
     if (!strip) return;
     const items = Array.from(strip.querySelectorAll<HTMLElement>('.strip-item'));
-    const srcs = items.map((it) => it.querySelector('img')?.src || '');
+    const srcs = items.map((it) => it.dataset.full || it.querySelector('img')?.src || '');
 
     const step = () => {
       const first = items[0];

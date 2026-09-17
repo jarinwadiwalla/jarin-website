@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { SUBSTACK_URL } from '../lib/substack.js';
+import lotusIcon from '../assets/lotus-icon.png';
 
 interface Props {
   heading?: string;
@@ -21,7 +23,7 @@ const { heading = "Sign-up for news that's good for the soul.", dark = false } =
     method="post"
     target="substack-sink"
   >
-    <img src="/images/lotus-icon.png" alt="" aria-hidden="true" class="h-6 w-auto opacity-80 shrink-0" />
+    <Image src={lotusIcon} alt="" aria-hidden="true" width={48} widths={[24, 48]} sizes="24px" loading="lazy" decoding="async" class="h-6 w-auto opacity-80 shrink-0" />
     <input
       type="email"
       name="email"

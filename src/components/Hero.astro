@@ -1,6 +1,8 @@
 ---
+import { Image, getImage } from 'astro:assets';
+
 interface Props {
-  image: string;
+  image: ImageMetadata;
   imageAlt: string;
   video?: string;
   imagePosition?: string;
@@ -11,6 +13,9 @@ interface Props {
 }
 
 const { image, imageAlt, video, imagePosition = 'object-center', title, subtitle, overlay = true, compact = false } = Astro.props;
+
+// Poster for the <video> branch needs a plain URL, so resolve it up front.
+const poster = video ? (await getImage({ src: image, width: 1280, format: 'webp', quality: 55 })).src : undefined;
 ---
 
 <section class:list={['relative flex items-center justify-center overflow-hidden bg-warm-900', compact ? 'min-h-[50vh]' : 'min-h-screen']}>
@@ -20,17 +25,21 @@ const { image, imageAlt, video, imagePosition = 'object-center', title, subtitle
       muted
       loop
       playsinline
-      poster={image}
+      poster={poster}
       class="absolute inset-0 w-full h-full object-cover"
     >
       <source src={video} type="video/mp4" />
     </video>
   ) : (
-    <img
+    <Image
       src={image}
       alt={imageAlt}
+      width={1600}
+      widths={[640, 1024, 1600, 2048]}
+      sizes="100vw"
       class={`absolute inset-0 w-full h-full object-cover ${imagePosition}`}
       loading="eager"
+      fetchpriority="high"
     />
   )}
   {overlay && <div class="absolute inset-0 bg-warm-900/30"></div>}

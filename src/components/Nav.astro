@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import lotusIcon from '../assets/lotus-icon.png';
+
 const currentPath = Astro.url.pathname;
 const links = [
   { href: '/blog', label: 'Blog' },
@@ -10,7 +13,7 @@ const links = [
 <nav class="fixed top-0 left-0 right-0 z-50 bg-warm-50/90 backdrop-blur-sm border-b border-warm-200/50">
   <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
     <a href="/" class="flex items-center gap-3">
-      <img src="/images/lotus-icon.png" alt="Jarin Wadiwalla" class="h-20 w-auto" />
+      <Image src={lotusIcon} alt="Jarin Wadiwalla" width={160} widths={[80, 160]} sizes="80px" class="h-20 w-auto" loading="eager" fetchpriority="high" />
     </a>
 
     <!-- Desktop nav -->
