@@ -576,7 +576,7 @@ function finConvertLocalToUsd() {
     if (!isNaN(local)) document.getElementById('finExpAmount').value = (local / rate).toFixed(2);
 }
 
-const EXP_CATS = ['groceries','restaurant','rent','business','health','luxury','travel','education','transport','utilities','entertainment','shopping','other'];
+const EXP_CATS = ['groceries','restaurant','rent','business','health','luxury','travel','education','transport','utilities','entertainment','shopping','Casa Rahnawalla','other'];
 
 function buildExpenseTable(entries) {
     if (entries.length === 0) return '<div class="empty-state"><p>No expenses match your filters.</p></div>';
