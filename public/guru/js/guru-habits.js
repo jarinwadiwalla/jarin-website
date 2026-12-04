@@ -66,7 +66,7 @@ async function loadHabits() {
             + '</div>';
         return;
     }
-    habits = data.habits || [];
+    habits = (data.habits || []).map(h => ({ ...h, savedStreak: h.currentStreak, currentStreak: habitLiveStreak(h) }));
     todayLogsData = data.todayLogs || [];
     habitLogs = data.recentLogs || [];
     weekLogsData = data.weekLogs || [];
@@ -79,6 +79,37 @@ async function loadHabits() {
     checkGoldListHabitAutoComplete();
     // Check steps habit auto-complete (today's steps >= goal)
     checkStepsHabitAutoComplete();
+}
+
+// The server saves currentStreak only when a habit is checked off, so a streak
+// that has since been broken still shows its old number. A streak is alive
+// only if the last check-in leaves no missed day (or week/month) since.
+function habitLiveStreak(h) {
+    const cur = h.currentStreak || 0;
+    const last = (h.lastCompletedDate || '').slice(0, 10);
+    if (!cur || !last) return 0;
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    const lastD = new Date(last + 'T12:00:00');
+    const freq = h.frequency || 'daily';
+    if (h.scheduleDays) {
+        const sched = h.scheduleDays.split(',').map(x => x.trim().toLowerCase());
+        // any scheduled day strictly between the last check-in and today breaks it
+        for (let d = new Date(lastD); ; ) {
+            d.setDate(d.getDate() + 1);
+            if (d >= today) break;
+            if (sched.includes(DAY_ABBRS[d.getDay()])) return 0;
+        }
+        return cur;
+    }
+    if (freq === 'weekly') {
+        const wk = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+        return (wk(today) - wk(lastD)) / 86400000 <= 7 ? cur : 0;
+    }
+    if (freq === 'monthly') {
+        const months = (today.getFullYear() - lastD.getFullYear()) * 12 + today.getMonth() - lastD.getMonth();
+        return months <= 1 ? cur : 0;
+    }
+    return Math.round((today - lastD) / 86400000) <= 1 ? cur : 0;
 }
 
 function renderHabits() {
@@ -1358,7 +1389,8 @@ function renderHabitProgress() {
         (b.currentStreak || 0) - (a.currentStreak || 0) || (b.longestStreak || 0) - (a.longestStreak || 0) || a.name.localeCompare(b.name));
     const shown = habitShowAllStreaks ? ranked : ranked.slice(0, 6);
     const maxBest = Math.max(1, ...ranked.map(h => Math.max(h.longestStreak || 0, h.currentStreak || 0)));
-    let streaks = '';
+    let streaks = ranked.some(h => (h.currentStreak || 0) > 0) ? '' :
+        '<div class="hp-sub" style="margin:2px 0 8px;">No streaks running right now. Grey bars show your best so far.</div>';
     for (const h of shown) {
         const cur = h.currentStreak || 0, best = Math.max(h.longestStreak || 0, cur);
         const atBest = cur > 0 && cur >= best;
@@ -1374,12 +1406,19 @@ function renderHabitProgress() {
     const more = ranked.length > 6
         ? `<button class="hp-more" onclick="toggleHabitAllStreaks()">${habitShowAllStreaks ? 'Show fewer' : `Show all ${ranked.length}`}</button>` : '';
 
+    const anyRecent = days.some(p => p.done > 0);
+    const lastAny = active.map(h => (h.lastCompletedDate || '').slice(0, 10)).filter(Boolean).sort().pop();
+    const lastLabel = lastAny ? new Date(lastAny + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '';
+    const headline = anyRecent
+        ? `<div class="hp-big">${pct(avg7)} <span>of daily habits this week</span></div>
+           <div class="hp-sub">${trend}${trend ? ' · ' : ''}30-day average ${pct(avg30)}</div>`
+        : `<div class="hp-big"><span>${lastLabel ? `Last check-in ${lastLabel}` : 'No check-ins yet'}</span></div>
+           <div class="hp-sub">Tick off a habit today and this chart starts filling in.</div>`;
     el.innerHTML = `
         <div class="hp-head">
             <div>
                 <div class="hp-eyebrow">Where you are</div>
-                <div class="hp-big">${pct(avg7)} <span>of daily habits this week</span></div>
-                <div class="hp-sub">${trend}${trend ? ' · ' : ''}30-day average ${pct(avg30)}</div>
+                ${headline}
             </div>
             <div class="hp-legend"><span><i class="hp-key-bar"></i>Done that day</span><span><i class="hp-key-line"></i>7-day average</span></div>
         </div>

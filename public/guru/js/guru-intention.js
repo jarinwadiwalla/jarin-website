@@ -440,7 +440,7 @@ function renderGoalCard(g) {
         const doneToday = h.lastCompletedDate === today;
         return `<span title="${intEscape(h.name)} — current streak ${h.currentStreak || 0}"
                        style="display:inline-flex;align-items:center;gap:4px;background:${doneToday ? '#dcfce7' : '#f3f4f6'};color:${doneToday ? '#15803d' : 'var(--gray-600)'};border-radius:999px;padding:2px 8px;font-size:11px;font-weight:500;">
-                    ${doneToday ? '✓' : '○'} ${intEscape(h.name)}${h.currentStreak ? ` · ${h.currentStreak}-day streak` : ''}
+                    ${doneToday ? '✓' : '○'} ${intEscape(h.name)}${(typeof habitLiveStreak === 'function' ? habitLiveStreak(h) : h.currentStreak) ? ` · ${typeof habitLiveStreak === 'function' ? habitLiveStreak(h) : h.currentStreak}-day streak` : ''}
                 </span>`;
     }).join(' ');
 
