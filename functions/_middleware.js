@@ -116,9 +116,15 @@ async function accessGate(context) {
   const isGuru = path === "/guru" || path.startsWith("/guru/");
 
   if ((!isApi && !isGuru) || isLocal(url.hostname)) return context.next();
-  if (isApi && isPublicApi(path)) return context.next();
 
-  if (await hasValidAccessToken(context.request)) return context.next();
+  const verified = await hasValidAccessToken(context.request);
+  // Public endpoints can still tell whether guru (signed in) is calling,
+  // e.g. /api/contact lists messages only for a signed-in caller.
+  context.data = context.data || {};
+  context.data.accessVerified = verified;
+
+  if (isApi && isPublicApi(path)) return context.next();
+  if (verified) return context.next();
 
   // Other hosts (jarinwadiwalla.com, preview URLs) go to the protected
   // address. On that address itself Cloudflare Access already handles login,

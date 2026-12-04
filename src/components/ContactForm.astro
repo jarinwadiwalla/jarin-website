@@ -1,6 +1,8 @@
 ---
-{/* TODO: Replace YOUR_FORM_ID with your Formspree form ID from https://formspree.io */}
-const formAction = "https://formspree.io/f/YOUR_FORM_ID";
+// Posts to our own /api/contact (functions/api/contact.js): the message is
+// saved in guru and emailed to Jarin. Without JavaScript the browser posts
+// normally and comes back to /connect?sent=1.
+const formAction = "/api/contact";
 
 const inputClass =
   "peer w-full bg-transparent border-0 border-b border-warm-200 px-0 py-2.5 font-body text-[15px] text-warm-800 placeholder-transparent focus:outline-none focus:border-warm-500 transition-colors duration-300";
@@ -12,7 +14,11 @@ const labelClass =
   "peer-focus:-top-3 peer-focus:text-[0.68rem] peer-focus:tracking-[0.18em] peer-focus:uppercase peer-focus:text-warm-600";
 ---
 
-<form action={formAction} method="POST" class="space-y-9">
+<form id="contact-form" action={formAction} method="POST" class="space-y-9">
+  <!-- Leave empty: a trap for spam bots, hidden from people -->
+  <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+    <label>Company <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+  </div>
   <div class="grid md:grid-cols-2 gap-9">
     <div class="relative">
       <input type="text" id="first-name" name="first-name" required placeholder=" " class={inputClass} />
@@ -43,7 +49,49 @@ const labelClass =
     type="submit"
     class="group w-full flex items-center justify-center gap-3 px-10 py-4 bg-warm-800 text-white font-body text-xs tracking-[0.25em] uppercase rounded-full hover:bg-warm-900 transition-all duration-300"
   >
-    Send Message
+    <span data-label>Send Message</span>
     <span class="transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
   </button>
+  <p id="contact-status" role="status" class="font-body text-sm text-center text-warm-600 min-h-[1.25rem]"></p>
 </form>
+
+<div id="contact-thanks" class="hidden text-center py-10">
+  <p class="text-4xl italic text-warm-800 mb-3">Thank you.</p>
+  <p class="font-body text-warm-600">Your message is on its way. I'll be in touch soon.</p>
+</div>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const status = document.getElementById('contact-status');
+  const thanks = document.getElementById('contact-thanks');
+
+  // Came back from a no-JavaScript submit
+  const sent = new URLSearchParams(location.search).get('sent');
+  if (form && sent === '1') { form.classList.add('hidden'); thanks?.classList.remove('hidden'); }
+  if (status && sent === '0') status.textContent = 'Something went wrong — please check the form and try again.';
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const label = button.querySelector('[data-label]');
+    button.disabled = true;
+    if (label) label.textContent = 'Sending…';
+    if (status) status.textContent = '';
+    try {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || 'Something went wrong — please try again.');
+      form.classList.add('hidden');
+      thanks?.classList.remove('hidden');
+    } catch (err) {
+      if (status) status.textContent = (err as Error).message;
+      button.disabled = false;
+      if (label) label.textContent = 'Send Message';
+    }
+  });
+</script>
