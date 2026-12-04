@@ -1,8 +1,10 @@
 /**
  * Cloudflare Pages Function — /api/sex
  *
- * Sex/intimacy log CRUD. One row per encounter.
- * Tracks self + partner orgasm counts and optional notes.
+ * Intimacy log CRUD. A row is either one day (period 'day', usually count 1)
+ * or a backfilled monthly total (period 'month', date = YYYY-MM-01, count N).
+ * Older rows also hold selfOrgasms / partnerOrgasms; those columns are kept
+ * and never overwritten, but the guru no longer shows or sets them.
  *
  * Environment bindings required:
  *   - SITE_DB (D1 database)
@@ -22,11 +24,26 @@ async function ensureSexTable(db) {
     "CREATE TABLE IF NOT EXISTS sex_log (id TEXT PRIMARY KEY, date TEXT NOT NULL, selfOrgasms INTEGER DEFAULT 0, partnerOrgasms INTEGER DEFAULT 0, notes TEXT DEFAULT '', createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL);"
   );
   await db.exec("CREATE INDEX IF NOT EXISTS idx_sex_log_date ON sex_log(date);");
+  if (!columnsChecked) {
+    const { results } = await db.prepare("PRAGMA table_info(sex_log)").all();
+    const have = new Set(results.map((c) => c.name));
+    // Additive only: existing rows become one 'day' entry each.
+    if (!have.has("count")) await db.exec("ALTER TABLE sex_log ADD COLUMN count INTEGER DEFAULT 1;");
+    if (!have.has("period")) await db.exec("ALTER TABLE sex_log ADD COLUMN period TEXT DEFAULT 'day';");
+    columnsChecked = true;
+  }
 }
 
-function clampCount(v) {
+let columnsChecked = false;
+
+function rowCount(r) {
+  const n = parseInt(r.count, 10);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function clampTimes(v) {
   const n = parseInt(v, 10);
-  if (isNaN(n) || n < 0) return 0;
+  if (isNaN(n) || n < 1) return 1;
   if (n > 99) return 99;
   return n;
 }
@@ -46,13 +63,14 @@ export async function onRequestGet(context) {
   const weekStr = weekStart.toISOString().split("T")[0];
   const monthStr = monthStart.toISOString().split("T")[0];
 
-  const thisWeek = results.filter((r) => r.date >= weekStr).length;
-  const thisMonth = results.filter((r) => r.date >= monthStr).length;
+  const sum = (rows) => rows.reduce((s, r) => s + rowCount(r), 0);
+  const thisWeek = sum(results.filter((r) => r.period !== "month" && r.date >= weekStr));
+  const thisMonth = sum(results.filter((r) => r.date >= monthStr));
 
   return jsonResponse({
     entries: results,
     stats: {
-      total: results.length,
+      total: sum(results),
       thisWeek,
       thisMonth,
       last: results[0]?.date || null,
@@ -67,9 +85,11 @@ export async function onRequestPost(context) {
   try { body = await context.request.json(); } catch { return errorResponse("Invalid JSON", 400); }
 
   const now = new Date().toISOString();
-  const date = body.date || now.split("T")[0];
-  const selfOrgasms = clampCount(body.selfOrgasms);
-  const partnerOrgasms = clampCount(body.partnerOrgasms);
+  const period = body.period === "month" ? "month" : "day";
+  let date = body.date || now.split("T")[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return errorResponse("date must be YYYY-MM-DD", 400);
+  if (period === "month") date = date.slice(0, 7) + "-01";
+  const count = clampTimes(body.count);
   const notes = (body.notes || "").toString().slice(0, 4000);
 
   if (body.id) {
@@ -78,17 +98,17 @@ export async function onRequestPost(context) {
       .bind(body.id).first();
     if (!existing) return errorResponse("Entry not found", 404);
     await env.SITE_DB.prepare(
-      `UPDATE sex_log SET date = ?, selfOrgasms = ?, partnerOrgasms = ?, notes = ?, updatedAt = ?
+      `UPDATE sex_log SET date = ?, period = ?, count = ?, notes = ?, updatedAt = ?
        WHERE id = ?`
-    ).bind(date, selfOrgasms, partnerOrgasms, notes, now, body.id).run();
+    ).bind(date, period, count, notes, now, body.id).run();
     return jsonResponse({ ok: true, id: body.id });
   }
 
   const id = generateId();
   await env.SITE_DB.prepare(
-    `INSERT INTO sex_log (id, date, selfOrgasms, partnerOrgasms, notes, createdAt, updatedAt)
+    `INSERT INTO sex_log (id, date, period, count, notes, createdAt, updatedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).bind(id, date, selfOrgasms, partnerOrgasms, notes, now, now).run();
+  ).bind(id, date, period, count, notes, now, now).run();
 
   return jsonResponse({ ok: true, id });
 }

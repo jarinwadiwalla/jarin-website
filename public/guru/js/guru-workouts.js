@@ -1073,208 +1073,193 @@ function clearBloodForm() {
 
 // ==================== SEX LOG ====================
 
+// ── Intimacy log ──
+// Each entry is either one intimate time on a day (period 'day', count 1+)
+// or a backfilled monthly total (period 'month', date = YYYY-MM-01, count N).
+// Older rows also carry selfOrgasms / partnerOrgasms; those are kept in the
+// database but no longer shown.
+
 // Local-date midnight for "YYYY-MM-DD" — avoids the UTC drift that bites if
 // you new Date(dateStr) directly near midnight in a non-UTC zone.
 function wkSexParseDate(s) { return new Date(s + 'T00:00:00'); }
 
-// Frequency stats over the trailing window. Used by the chart header above
-// the History list — answers "how often, lately?" at a glance.
-function wkSexComputeStats(weeks) {
-    const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
-    const windowStart = new Date(todayMid); windowStart.setDate(windowStart.getDate() - weeks * 7 + 1);
-    const dayMs = 86400000;
-
-    // wkAllSex is server-sorted desc; we want all entries in-window for the
-    // chart and ALL entries for the "longest gap" / "days since last" stats
-    // (gaps before the window are still informative).
-    const inWindow = wkAllSex.filter(e => wkSexParseDate(e.date) >= windowStart);
-    const avgPerWeek = inWindow.length / weeks;
-
-    // Sort all entries ascending by date for streak + gap calc.
-    const sortedAsc = [...wkAllSex].sort((a, b) => a.date.localeCompare(b.date));
-
-    let longestGapDays = 0;
-    for (let i = 1; i < sortedAsc.length; i++) {
-        const prev = wkSexParseDate(sortedAsc[i - 1].date);
-        const curr = wkSexParseDate(sortedAsc[i].date);
-        const d = Math.round((curr - prev) / dayMs);
-        if (d > longestGapDays) longestGapDays = d;
-    }
-
-    let daysSinceLast = null;
-    if (sortedAsc.length) {
-        const last = wkSexParseDate(sortedAsc[sortedAsc.length - 1].date);
-        daysSinceLast = Math.round((todayMid - last) / dayMs);
-    }
-
-    // Streak of consecutive weeks (ending this week) that had ≥1 entry.
-    // Week buckets are Sunday-anchored to match the existing This-Week tile.
-    const weekStartOf = (d) => {
-        const x = new Date(d); x.setHours(0, 0, 0, 0);
-        x.setDate(x.getDate() - x.getDay());
-        return x;
-    };
-    const byWeek = new Map();
-    for (const e of wkAllSex) {
-        const ws = weekStartOf(wkSexParseDate(e.date)).getTime();
-        byWeek.set(ws, (byWeek.get(ws) || 0) + 1);
-    }
-    let streakWeeks = 0;
-    let cursor = weekStartOf(todayMid).getTime();
-    while (byWeek.has(cursor)) {
-        streakWeeks++;
-        const prev = new Date(cursor); prev.setDate(prev.getDate() - 7);
-        cursor = prev.getTime();
-    }
-
-    return { avgPerWeek, longestGapDays, daysSinceLast, streakWeeks, inWindowCount: inWindow.length };
+function wkSexCount(e) {
+    const n = parseInt(e.count, 10);
+    return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-// 12-week weekly-count bar chart. Bars are rose-pink; rest of the chart uses
-// the neutral palette already on the page. SVG so it scales width-wise.
-function wkSexBuildFreqChart(weeks) {
-    const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
-    const weekStartOf = (d) => {
-        const x = new Date(d); x.setHours(0, 0, 0, 0);
-        x.setDate(x.getDate() - x.getDay());
-        return x;
-    };
-    const thisWeekStart = weekStartOf(todayMid);
+function wkSexIsMonthly(e) { return e.period === 'month'; }
 
-    // Build N week buckets ending with the current week, oldest → newest.
-    const buckets = [];
-    for (let i = weeks - 1; i >= 0; i--) {
-        const ws = new Date(thisWeekStart); ws.setDate(ws.getDate() - i * 7);
-        buckets.push({ start: ws, count: 0 });
-    }
-    const bucketIndex = new Map(buckets.map((b, i) => [b.start.getTime(), i]));
+function wkSexLocalDateStr(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function wkSexMonthKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function wkSexMonthLabel(key, opts) {
+    return new Date(key + '-01T00:00:00').toLocaleDateString('en-US', opts || { month: 'long', year: 'numeric' });
+}
+
+// Totals per "YYYY-MM", summing single entries and monthly totals.
+function wkSexMonthTotals() {
+    const totals = new Map();
     for (const e of wkAllSex) {
-        const ws = weekStartOf(wkSexParseDate(e.date)).getTime();
-        const idx = bucketIndex.get(ws);
-        if (idx !== undefined) buckets[idx].count++;
+        const key = e.date.slice(0, 7);
+        totals.set(key, (totals.get(key) || 0) + wkSexCount(e));
+    }
+    return totals;
+}
+
+// The last N month keys ending with the current month, oldest → newest.
+function wkSexLastMonthKeys(n) {
+    const keys = [];
+    const now = new Date();
+    for (let i = n - 1; i >= 0; i--) {
+        keys.push(wkSexMonthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+    }
+    return keys;
+}
+
+function wkSexComputeStats(months) {
+    const totals = wkSexMonthTotals();
+    const keys = wkSexLastMonthKeys(months);
+    const curKey = keys[keys.length - 1];
+
+    // Average over the full months before this one, starting from the first
+    // month that has anything logged, so empty months before you started
+    // tracking don't drag the average down.
+    const past = keys.slice(0, -1);
+    const firstIdx = past.findIndex(k => totals.has(k));
+    const counted = firstIdx === -1 ? [] : past.slice(firstIdx);
+    const avgPerMonth = counted.length
+        ? counted.reduce((s, k) => s + (totals.get(k) || 0), 0) / counted.length
+        : null;
+
+    let best = null;
+    for (const k of keys) {
+        const v = totals.get(k) || 0;
+        if (v > 0 && (!best || v > best.count)) best = { key: k, count: v };
     }
 
-    const W = 600, H = 120, PAD_L = 28, PAD_R = 8, PAD_T = 12, PAD_B = 22;
+    // Days since last single entry (monthly totals have no exact day).
+    const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
+    const lastDay = wkAllSex.filter(e => !wkSexIsMonthly(e)).map(e => e.date).sort().pop();
+    const daysSinceLast = lastDay ? Math.round((todayMid - wkSexParseDate(lastDay)) / 86400000) : null;
+
+    return {
+        avgPerMonth,
+        avgMonths: counted.length,
+        best,
+        daysSinceLast,
+        thisMonth: totals.get(curKey) || 0,
+        inWindowTotal: keys.reduce((s, k) => s + (totals.get(k) || 0), 0),
+        totals,
+        keys,
+    };
+}
+
+// Monthly bar chart for the last N months. SVG so it scales width-wise.
+function wkSexBuildFreqChart(months) {
+    const totals = wkSexMonthTotals();
+    const keys = wkSexLastMonthKeys(months);
+    const buckets = keys.map(k => ({ key: k, count: totals.get(k) || 0 }));
+
+    const W = 600, H = 130, PAD_L = 28, PAD_R = 8, PAD_T = 14, PAD_B = 22;
     const plotW = W - PAD_L - PAD_R;
     const plotH = H - PAD_T - PAD_B;
     const maxCount = Math.max(1, ...buckets.map(b => b.count));
-    const barGap = 4;
+    const barGap = 6;
     const barW = (plotW - barGap * (buckets.length - 1)) / buckets.length;
-    const fmtTip = (b) => `Wk of ${b.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${b.count}`;
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:160px;display:block;">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:170px;display:block;">`;
 
-    // Y gridlines (at 0, mid, max).
-    for (const tick of [0, Math.ceil(maxCount / 2), maxCount]) {
+    for (const tick of [...new Set([0, Math.ceil(maxCount / 2), maxCount])]) {
         const y = PAD_T + plotH - (tick / maxCount) * plotH;
         svg += `<line x1="${PAD_L}" y1="${y}" x2="${PAD_L + plotW}" y2="${y}" stroke="var(--gray-200)" stroke-width="0.5"/>`;
         svg += `<text x="${PAD_L - 4}" y="${y + 3}" font-size="9" text-anchor="end" fill="var(--gray-400)">${tick}</text>`;
     }
 
-    // Bars + month labels on bucket boundaries (when the week's start crosses
-    // into a new month, drop a label).
-    let lastLabelMonth = -1;
     buckets.forEach((b, i) => {
         const x = PAD_L + i * (barW + barGap);
         const h = (b.count / maxCount) * plotH;
         const y = PAD_T + plotH - h;
         const isCurrent = i === buckets.length - 1;
         const fill = b.count === 0 ? '#f1f5f9' : (isCurrent ? '#db2777' : '#f472b6');
-        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" fill="${fill}" rx="2"><title>${fmtTip(b)}</title></rect>`;
-        // Count label on top of bars with non-zero count.
+        const tip = `${wkSexMonthLabel(b.key)}: ${b.count}`;
+        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" fill="${fill}" rx="2"><title>${tip}</title></rect>`;
         if (b.count > 0) {
             svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="9" text-anchor="middle" fill="var(--gray-600)" font-weight="600">${b.count}</text>`;
         }
-        // Month label when the bucket starts a new month, or first bucket.
-        const m = b.start.getMonth();
-        if (m !== lastLabelMonth) {
-            const label = b.start.toLocaleDateString('en-US', { month: 'short' });
-            svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="var(--gray-400)">${label}</text>`;
-            lastLabelMonth = m;
-        }
+        const label = wkSexMonthLabel(b.key, { month: 'short' });
+        svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="var(--gray-400)">${label}</text>`;
     });
 
     svg += '</svg>';
     return svg;
 }
 
+let wkSexMode = 'day';
 
-
-function wkSexFmtCount(n) {
-    if (!n) return '—';
-    return String(n) + (n >= 2 ? '+ ' : ' ') + (n === 1 ? '🌟' : '🌟'.repeat(Math.min(n, 4)));
-}
-
-function wkSexCountChips(field, value) {
-    // Quick chip selectors 0 / 1 / 2 / 3 / 4+. Click sets the hidden number input.
-    let html = '<div style="display:flex;gap:4px;flex-wrap:wrap;">';
-    for (const v of [0, 1, 2, 3, 4]) {
-        const active = value === v;
-        const label = v === 4 ? '4+' : String(v);
-        html += `<button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'} btn-sm wk-sex-chip" data-field="${field}" data-value="${v}" onclick="wkSexSetCount('${field}', ${v})" style="padding:6px 14px;min-width:42px;font-weight:600;">${label}</button>`;
-    }
-    html += '</div>';
-    return html;
-}
-
-function wkSexSetCount(field, value) {
-    const input = document.getElementById('sxInput-' + field);
-    if (input) input.value = String(value);
-    // Repaint chip row
-    document.querySelectorAll(`.wk-sex-chip[data-field="${field}"]`).forEach(btn => {
-        const isActive = parseInt(btn.dataset.value, 10) === value;
-        btn.classList.toggle('btn-primary', isActive);
-        btn.classList.toggle('btn-secondary', !isActive);
-    });
+function wkSexSetMode(mode) {
+    wkSexMode = mode === 'month' ? 'month' : 'day';
+    renderWkSex();
 }
 
 function renderWkSex() {
     const container = document.getElementById('wkPanel-sex');
     const editing = wkSexEditId ? wkAllSex.find(e => e.id === wkSexEditId) : null;
-    const today = new Date().toISOString().split('T')[0];
-    const date = editing?.date || today;
-    const selfV = editing ? Math.min(editing.selfOrgasms || 0, 4) : 0;
-    const partnerV = editing ? Math.min(editing.partnerOrgasms || 0, 4) : 0;
+    if (editing) wkSexMode = wkSexIsMonthly(editing) ? 'month' : 'day';
+    const isMonth = wkSexMode === 'month';
+
+    const now = new Date();
+    const today = wkSexLocalDateStr(now);
+    const lastMonthKey = wkSexMonthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const date = editing && !isMonth ? editing.date : today;
+    const monthVal = editing && isMonth ? editing.date.slice(0, 7) : lastMonthKey;
+    const countVal = editing ? wkSexCount(editing) : (isMonth ? '' : 1);
     const notes = editing?.notes || '';
 
-    // Stats
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    const monthStr = monthStart.toISOString().split('T')[0];
-    const weekStart = new Date();
-    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-    const weekStr = weekStart.toISOString().split('T')[0];
-    const thisWeek = wkAllSex.filter(e => e.date >= weekStr).length;
-    const thisMonth = wkAllSex.filter(e => e.date >= monthStr).length;
-    const myMonth = wkAllSex.filter(e => e.date >= monthStr).reduce((s, e) => s + (e.selfOrgasms || 0), 0);
-    const partnerMonth = wkAllSex.filter(e => e.date >= monthStr).reduce((s, e) => s + (e.partnerOrgasms || 0), 0);
+    // Stat tiles
+    const s = wkSexComputeStats(12);
+    const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay());
+    const weekStr = wkSexLocalDateStr(weekStart);
+    const thisWeek = wkAllSex.filter(e => !wkSexIsMonthly(e) && e.date >= weekStr).reduce((t, e) => t + wkSexCount(e), 0);
+    const lastMonth = s.totals.get(lastMonthKey) || 0;
+    const avgFmt = s.avgPerMonth === null ? '—' : (s.avgPerMonth >= 10 ? Math.round(s.avgPerMonth) : s.avgPerMonth.toFixed(1));
 
     let html = '';
-    html += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">';
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:16px;">';
     html += `<div class="stat-card"><div class="label">This Week</div><div class="value">${thisWeek}</div></div>`;
-    html += `<div class="stat-card"><div class="label">This Month</div><div class="value">${thisMonth}</div></div>`;
-    html += `<div class="stat-card"><div class="label">My Os (mo)</div><div class="value">${myMonth}</div></div>`;
-    html += `<div class="stat-card"><div class="label">Partner Os (mo)</div><div class="value">${partnerMonth}</div></div>`;
+    html += `<div class="stat-card"><div class="label">This Month</div><div class="value">${s.thisMonth}</div></div>`;
+    html += `<div class="stat-card"><div class="label">Last Month</div><div class="value">${lastMonth}</div></div>`;
+    html += `<div class="stat-card"><div class="label">Avg / Month</div><div class="value">${avgFmt}</div></div>`;
     html += '</div>';
 
-    html += `<h3 style="margin-bottom:12px;">${editing ? 'Edit Entry' : 'Log Encounter'}</h3>`;
+    // Form
+    html += `<h3 style="margin-bottom:12px;">${editing ? 'Edit Entry' : 'Log Intimate Time'}</h3>`;
     html += '<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:16px;margin-bottom:20px;">';
-    html += '<div class="form-row" style="gap:8px;margin-bottom:12px;">';
-    html += `<div class="form-group" style="flex:1;max-width:200px;margin:0;"><label>Date</label><input type="date" id="sxDate" value="${date}"></div>`;
+
+    if (!editing) {
+        html += '<div style="display:flex;gap:4px;margin-bottom:14px;">';
+        html += `<button type="button" class="btn ${!isMonth ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="wkSexSetMode('day')">One time</button>`;
+        html += `<button type="button" class="btn ${isMonth ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="wkSexSetMode('month')">Monthly total</button>`;
+        html += '</div>';
+    }
+
+    html += '<div class="form-row" style="gap:12px;margin-bottom:12px;flex-wrap:wrap;">';
+    if (isMonth) {
+        html += `<div class="form-group" style="flex:1;max-width:200px;margin:0;"><label>Month</label><input type="month" id="sxMonth" value="${monthVal}" max="${today.slice(0, 7)}"></div>`;
+        html += `<div class="form-group" style="flex:1;max-width:140px;margin:0;"><label>Times that month</label><input type="number" id="sxCount" min="1" max="99" inputmode="numeric" value="${countVal}" placeholder="e.g. 8"></div>`;
+    } else {
+        html += `<div class="form-group" style="flex:1;max-width:200px;margin:0;"><label>Date</label><input type="date" id="sxDate" value="${date}"></div>`;
+    }
     html += '</div>';
 
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px;">';
-    html += '<div>';
-    html += '<label style="font-size:12px;color:var(--gray-500);display:block;margin-bottom:6px;font-weight:600;">My orgasms</label>';
-    html += wkSexCountChips('self', selfV);
-    html += `<input type="hidden" id="sxInput-self" value="${selfV}">`;
-    html += '</div>';
-    html += '<div>';
-    html += '<label style="font-size:12px;color:var(--gray-500);display:block;margin-bottom:6px;font-weight:600;">Partner orgasms</label>';
-    html += wkSexCountChips('partner', partnerV);
-    html += `<input type="hidden" id="sxInput-partner" value="${partnerV}">`;
-    html += '</div>';
-    html += '</div>';
+    if (isMonth && !editing) {
+        html += '<p style="font-size:12px;color:var(--gray-500);margin:0 0 12px;">For catching up on past months. If you also log single times in that month, they add on top of this total.</p>';
+    }
 
     html += `<div class="form-group" style="margin:0 0 12px;"><label style="font-size:11px;">Notes (optional)</label><textarea id="sxNotes" placeholder="Mood, context, anything worth remembering..." style="width:100%;min-height:60px;padding:8px;font-size:13px;border:1px solid var(--gray-200);border-radius:6px;font-family:inherit;resize:vertical;">${escapeHtml(notes)}</textarea></div>`;
 
@@ -1288,31 +1273,25 @@ function renderWkSex() {
     html += '</div>';
     html += '</div>';
 
-    // Frequency panel — sits between the log form and the history list to
-    // surface "how often, lately?" without the user having to scroll the log.
+    // Frequency panel
     if (wkAllSex.length > 0) {
-        const FREQ_WEEKS = 12;
-        const s = wkSexComputeStats(FREQ_WEEKS);
-        const avgFmt = s.avgPerWeek >= 1 ? s.avgPerWeek.toFixed(1) : s.avgPerWeek.toFixed(2);
         const sinceLabel = s.daysSinceLast === null ? '—'
                          : s.daysSinceLast === 0 ? 'today'
                          : s.daysSinceLast === 1 ? '1 day ago'
                          : `${s.daysSinceLast} days ago`;
-        const streakLabel = s.streakWeeks > 0 ? `${s.streakWeeks}w streak 🔥` : 'No streak';
-        const gapLabel = s.longestGapDays > 0 ? `${s.longestGapDays}d longest gap` : '—';
+        const bestLabel = s.best ? `${wkSexMonthLabel(s.best.key, { month: 'short', year: 'numeric' })} (${s.best.count})` : '—';
 
         html += '<div style="background:#fff7fb;border:1px solid #fbcfe8;border-radius:8px;padding:14px 16px;margin-bottom:16px;">';
         html += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;">';
-        html += `<h3 style="margin:0;font-size:14px;color:#9d174d;">Frequency · last ${FREQ_WEEKS} weeks</h3>`;
-        html += `<span style="font-size:11px;color:var(--gray-500);">${s.inWindowCount} entries in window</span>`;
+        html += '<h3 style="margin:0;font-size:14px;color:#9d174d;">Per month · last 12 months</h3>';
+        html += `<span style="font-size:11px;color:var(--gray-500);">${s.inWindowTotal} times in total</span>`;
         html += '</div>';
         html += '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--gray-700);margin-bottom:10px;">';
-        html += `<div><span style="color:var(--gray-500);">Avg/wk:</span> <strong>${avgFmt}</strong></div>`;
-        html += `<div><span style="color:var(--gray-500);">Last:</span> <strong>${sinceLabel}</strong></div>`;
-        html += `<div><strong>${streakLabel}</strong></div>`;
-        html += `<div><span style="color:var(--gray-500);">${gapLabel}</span></div>`;
+        html += `<div><span style="color:var(--gray-500);">Avg/month:</span> <strong>${avgFmt}</strong></div>`;
+        html += `<div><span style="color:var(--gray-500);">Best month:</span> <strong>${bestLabel}</strong></div>`;
+        html += `<div><span style="color:var(--gray-500);">Last logged day:</span> <strong>${sinceLabel}</strong></div>`;
         html += '</div>';
-        html += wkSexBuildFreqChart(FREQ_WEEKS);
+        html += wkSexBuildFreqChart(12);
         html += '</div>';
     }
 
@@ -1322,15 +1301,18 @@ function renderWkSex() {
     } else {
         html += '<h3 style="margin-bottom:12px;">History</h3>';
         for (const e of wkAllSex) {
-            const dateLabel = new Date(e.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const n = wkSexCount(e);
+            const monthly = wkSexIsMonthly(e);
+            const dateLabel = monthly
+                ? wkSexMonthLabel(e.date.slice(0, 7))
+                : wkSexParseDate(e.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const detail = monthly
+                ? `Monthly total · <strong>${n}</strong> ${n === 1 ? 'time' : 'times'}`
+                : (n > 1 ? `Intimate time · <strong>${n}</strong> times` : 'Intimate time');
             html += '<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:12px;margin-bottom:8px;">';
-            html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">';
-            html += `<strong style="font-size:14px;">${dateLabel}</strong>`;
-            html += `<div style="display:flex;gap:4px;"><button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="editSexEntry('${e.id}')">Edit</button><button class="btn" style="padding:3px 8px;font-size:11px;background:var(--red);color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="deleteSexEntry('${e.id}')">Delete</button></div>`;
-            html += '</div>';
-            html += '<div style="display:flex;gap:24px;font-size:13px;flex-wrap:wrap;">';
-            html += `<div><span style="color:var(--gray-500);">Me:</span> <strong>${e.selfOrgasms || 0}</strong></div>`;
-            html += `<div><span style="color:var(--gray-500);">Partner:</span> <strong>${e.partnerOrgasms || 0}</strong></div>`;
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">';
+            html += `<div><strong style="font-size:14px;">${dateLabel}</strong><div style="font-size:13px;color:var(--gray-600);margin-top:2px;">${detail}</div></div>`;
+            html += `<div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="editSexEntry('${e.id}')">Edit</button><button class="btn" style="padding:3px 8px;font-size:11px;background:var(--red);color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="deleteSexEntry('${e.id}')">Delete</button></div>`;
             html += '</div>';
             if (e.notes) html += `<div style="font-size:12px;color:var(--gray-500);margin-top:6px;white-space:pre-wrap;">${escapeHtml(e.notes)}</div>`;
             html += '</div>';
@@ -1341,13 +1323,21 @@ function renderWkSex() {
 }
 
 async function saveSexEntry() {
-    const date = document.getElementById('sxDate').value;
-    if (!date) { showToast('Date is required', 'error'); return; }
-    const selfOrgasms = parseInt(document.getElementById('sxInput-self').value, 10) || 0;
-    const partnerOrgasms = parseInt(document.getElementById('sxInput-partner').value, 10) || 0;
+    const editing = wkSexEditId ? wkAllSex.find(e => e.id === wkSexEditId) : null;
     const notes = document.getElementById('sxNotes').value.trim();
+    let payload;
 
-    const payload = { date, selfOrgasms, partnerOrgasms, notes };
+    if (wkSexMode === 'month') {
+        const month = document.getElementById('sxMonth').value;
+        const count = parseInt(document.getElementById('sxCount').value, 10);
+        if (!month) { showToast('Pick a month', 'error'); return; }
+        if (!Number.isFinite(count) || count < 1) { showToast('Enter how many times', 'error'); return; }
+        payload = { period: 'month', date: month + '-01', count, notes };
+    } else {
+        const date = document.getElementById('sxDate').value;
+        if (!date) { showToast('Date is required', 'error'); return; }
+        payload = { period: 'day', date, count: editing ? wkSexCount(editing) : 1, notes };
+    }
     if (wkSexEditId) payload.id = wkSexEditId;
 
     try {
@@ -1373,14 +1363,16 @@ function cancelSexEdit() {
 function editSexEntry(id) {
     wkSexEditId = id;
     renderWkSex();
-    document.getElementById('sxDate')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (document.getElementById('sxDate') || document.getElementById('sxMonth'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function deleteSexEntry(id) {
     const entry = wkAllSex.find(e => e.id === id);
     if (!entry) return;
-    const dateLabel = new Date(entry.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    openModal('Delete Entry', `Delete sex log entry for ${dateLabel}?`, 'Delete', 'btn-danger', async () => {
+    const dateLabel = wkSexIsMonthly(entry)
+        ? wkSexMonthLabel(entry.date.slice(0, 7)) + ' monthly total'
+        : wkSexParseDate(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    openModal('Delete Entry', `Delete the entry for ${dateLabel}?`, 'Delete', 'btn-danger', async () => {
         try {
             await apiFetch('/api/sex', { method: 'DELETE', body: JSON.stringify({ id }) });
             showToast('Entry deleted', 'success');
