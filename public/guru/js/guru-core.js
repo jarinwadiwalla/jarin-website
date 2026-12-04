@@ -22,7 +22,7 @@ let currentWebMode = 'blog';
 // Lazy-load: track which tabs have fetched their data
 const _tabDataLoaded = new Set(['dashboard']);
 const TAB_LOADERS = {
-    website:  () => { loadDrafts(); loadCampaigns(); loadSubscribers(); loadPoems(); loadAboutContent(); loadSettings(); loadEmailTemplates(); },
+    website:  () => loadWebsiteOverview(),
     goldlist: () => { loadGoldList(); },
     finances: () => { loadFinances(); },
     media:    () => { loadMedia(); },
@@ -47,7 +47,6 @@ function switchTab(tabName) {
     // Redirect old tab names to Website sub-modes
     if (WEBSITE_SUBMODES.includes(tabName)) {
         switchTab('website');
-        switchWebMode(tabName);
         return;
     }
 

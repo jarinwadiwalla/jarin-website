@@ -31,6 +31,7 @@ const STORE_MAP = {
 
 // Endpoints that must not be queued offline
 const ONLINE_ONLY = [
+    '/api/site-status', '/api/contact',
     '/api/blog-publish',
     '/api/blog-posts',
     '/api/blog-images',
