@@ -505,7 +505,7 @@ function deleteWorkout(id) {
 function renderWkHistory() {
     const container = document.getElementById('wkPanel-history');
     if (!wkAllWorkouts.length) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#127947;</div><p>No workouts logged yet. Start your first workout!</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No workouts logged yet. Start your first workout!</p></div>';
         return;
     }
 

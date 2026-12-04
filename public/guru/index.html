@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600;6..12,700&display=swap">
     <title>Guru Jarin</title>
     <style>
         :root {
@@ -362,11 +362,6 @@
             .card p, .card li, .card span, .card div { font-size: 13px; line-height: 1.5; }
 
             /* Dashboard launcher tiles — compact two-up */
-            .dash-tiles { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
-            .dash-tiles .card { padding: 14px 10px; }
-            .dash-tiles .card div[style*="font-size:28px"] { font-size: 22px !important; margin-bottom: 4px !important; }
-            .dash-tiles .card h2 { font-size: 14px; margin-bottom: 2px; }
-            .dash-tiles .card p { font-size: 11px; }
 
             /* Stat cards — compact horizontal layout */
             .stat-card { padding: 12px 14px; border-radius: 10px; text-align: left; display: flex; align-items: center; gap: 8px; }
@@ -1841,7 +1836,7 @@
                     <div id="miniTrackName" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
                     <div id="miniTrackArtist" style="font-size:11px;color:var(--gray-400);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none;"></div>
                 </div>
-                <button onclick="cycleRepeatMode()" id="miniRepeatBtn" style="background:none;border:none;color:var(--gray-500);font-size:14px;cursor:pointer;padding:4px;" title="Repeat off">🔁</button>
+                <button onclick="cycleRepeatMode()" id="miniRepeatBtn" style="background:none;border:none;color:var(--gray-500);font-size:14px;cursor:pointer;padding:4px;" title="Repeat off">↻</button>
                 <button onclick="hideMiniPlayer()" style="background:none;border:none;color:var(--gray-500);font-size:16px;cursor:pointer;padding:4px;" title="Hide">&times;</button>
             </div>
             <!-- Seek bar row -->
@@ -2012,6 +2007,43 @@
             <div class="dash-welcome-title">Welcome back, Jarin.</div>
             <div class="dash-welcome-date" id="dashWelcomeDate"></div>
         </div>
+        <!-- Habits, Notes, Health: first thing on the page -->
+        <div class="dash-tiles">
+            <button type="button" class="dash-tile" onclick="switchTab('habits')">
+                <span class="dash-tile-eyebrow">Daily</span>
+                <span class="dash-tile-title">Habits</span>
+                <span class="dash-tile-sub" id="dashTileHabitsSub">Rituals &amp; streaks</span>
+                <span class="dash-tile-go">Open <span aria-hidden="true">&rarr;</span></span>
+            </button>
+            <button type="button" class="dash-tile" onclick="toggleNotesPanel('combined')">
+                <span class="dash-tile-eyebrow">Journal</span>
+                <span class="dash-tile-title">Notes</span>
+                <span class="dash-tile-sub">Thoughts &amp; lists</span>
+                <span class="dash-tile-go">Open <span aria-hidden="true">&rarr;</span></span>
+            </button>
+            <button type="button" class="dash-tile" onclick="switchTab('workouts')">
+                <span class="dash-tile-eyebrow">Body</span>
+                <span class="dash-tile-title">Health</span>
+                <span class="dash-tile-sub" id="wkCardSub">Bloodwork &amp; intimacy</span>
+                <span class="dash-tile-go">Open <span aria-hidden="true">&rarr;</span></span>
+            </button>
+        </div>
+
+        <!-- Notes Panel (hidden; opened by the Notes tile above so it appears right below it) -->
+        <div class="card" id="notesPanel-combined" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h2 style="margin-bottom:0;">Notes</h2>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="addNotesTab()">+ Tab</button>
+                    <button class="btn btn-primary btn-sm" onclick="saveNotes()">Save</button>
+                    <button class="btn btn-secondary btn-sm" onclick="toggleNotesPanel('combined')">Close</button>
+                </div>
+            </div>
+            <div id="notesTabBar" style="display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;"></div>
+            <div id="notesContent"></div>
+            <div id="notesSavedAt" style="font-size:11px;color:var(--gray-400);margin-top:8px;"></div>
+        </div>
+
         <!-- Venture filter chip row — applies to Today's Goals + To-Do + Today's Calendar.
              Shares state with the Intention tab via intActiveVentureId / intSetActiveVenture. -->
         <div id="dashVentureChips" style="display:flex;gap:6px;align-items:center;margin-bottom:16px;flex-wrap:wrap;"></div>
@@ -2041,40 +2073,6 @@
             </div>
         </div>
 
-        <!-- Launcher tiles for sections not in the rail (Calendar + Office Work live there) -->
-        <div class="dash-tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px;">
-            <div class="card" style="cursor:pointer;text-align:center;padding:24px 16px;margin-bottom:0;transition:border-color 0.2s;" onclick="switchTab('habits')" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-                <div style="font-size:28px;margin-bottom:6px;">&#9989;</div>
-                <h2 style="margin-bottom:4px;">Habits</h2>
-                <p style="font-size:12px;color:var(--gray-500);">Daily habits &amp; streaks</p>
-            </div>
-            <div class="card" style="cursor:pointer;text-align:center;padding:24px 16px;margin-bottom:0;transition:border-color 0.2s;" onclick="toggleNotesPanel('combined')" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-                <div style="font-size:28px;margin-bottom:6px;">&#128221;</div>
-                <h2 style="margin-bottom:4px;">Notes</h2>
-                <p style="font-size:12px;color:var(--gray-500);">General notes</p>
-            </div>
-            <div class="card" style="cursor:pointer;text-align:center;padding:24px 16px;margin-bottom:0;transition:border-color 0.2s;" onclick="switchTab('workouts')" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-                <div style="font-size:28px;margin-bottom:6px;">&#127807;</div>
-                <h2 style="margin-bottom:4px;">Health</h2>
-                <p style="font-size:12px;color:var(--gray-500);" id="wkCardSub">Bloodwork &amp; intimacy</p>
-            </div>
-        </div>
-
-        <!-- Notes Panel (hidden; opened by the Notes tile above so it appears right below it) -->
-        <div class="card" id="notesPanel-combined" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <h2 style="margin-bottom:0;">&#128221; Notes</h2>
-                <div style="display:flex;gap:8px;">
-                    <button class="btn btn-secondary btn-sm" onclick="addNotesTab()">+ Tab</button>
-                    <button class="btn btn-primary btn-sm" onclick="saveNotes()">Save</button>
-                    <button class="btn btn-secondary btn-sm" onclick="toggleNotesPanel('combined')">Close</button>
-                </div>
-            </div>
-            <div id="notesTabBar" style="display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;"></div>
-            <div id="notesContent"></div>
-            <div id="notesSavedAt" style="font-size:11px;color:var(--gray-400);margin-top:8px;"></div>
-        </div>
-
         <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
                 <h2 style="margin-bottom:0;">Today's Goals</h2>
@@ -2096,7 +2094,6 @@
             </div>
             <div id="todoList">
                 <div class="empty-state">
-                    <div class="empty-icon">&#9745;</div>
                     <p>Loading todos...</p>
                 </div>
             </div>
@@ -2227,6 +2224,10 @@
 
     <!-- ==================== WEBSITE TAB ==================== -->
     <div class="section" id="section-website">
+        <div id="siteRoot"></div>
+        <!-- Old blog/poetry/newsletter tools, retired from view. Kept in the
+             page (hidden) because other scripts still write into it. -->
+        <div id="siteLegacy" hidden style="display:none">
         <!-- Stats (moved from dashboard) -->
         <div class="grid-3" style="margin-bottom: 24px;">
             <div class="stat-card stat-card--clickable" onclick="openSubscriberModal()" title="Click to view subscribers">
@@ -2284,7 +2285,7 @@
             </div>
             <div id="draftList">
                 <div class="empty-state">
-                    <div class="empty-icon">&#128221;</div>
+                    
                     <p>Loading drafts...</p>
                 </div>
             </div>
@@ -2404,8 +2405,8 @@
 
                 <!-- Mobile-only quick actions (camera + library) -->
                 <div id="imageMobileActions">
-                    <button type="button" class="btn btn-primary" style="flex:1;padding:14px;font-size:14px;justify-content:center;" onclick="document.getElementById('imageCameraInput').click()">📷 Take Photo</button>
-                    <button type="button" class="btn btn-secondary" style="flex:1;padding:14px;font-size:14px;justify-content:center;" onclick="document.getElementById('imageFileInput').click()">🖼 Choose Photo</button>
+                    <button type="button" class="btn btn-primary" style="flex:1;padding:14px;font-size:14px;justify-content:center;" onclick="document.getElementById('imageCameraInput').click()">Take Photo</button>
+                    <button type="button" class="btn btn-secondary" style="flex:1;padding:14px;font-size:14px;justify-content:center;" onclick="document.getElementById('imageFileInput').click()">Choose Photo</button>
                 </div>
 
                 <!-- Drop zone (primary on desktop; tappable shortcut on mobile) -->
@@ -2414,7 +2415,7 @@
                      ondragover="event.preventDefault();this.style.borderColor='var(--primary)'"
                      ondragleave="this.style.borderColor='var(--gray-300)'"
                      ondrop="handleImageDrop(event)">
-                    <div style="font-size:32px;margin-bottom:8px;">📷</div>
+                    
                     <div id="imageDropZoneLabel" style="font-size:14px;color:var(--gray-600);font-weight:500;">Click or drag &amp; drop an image</div>
                     <div id="imageDropZoneHint" style="font-size:12px;color:var(--gray-400);margin-top:4px;">JPEG, PNG, WebP, GIF, SVG · paste with ⌘V</div>
                 </div>
@@ -2505,7 +2506,7 @@
             <div class="form-group">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
                     <label for="nlSubject" style="margin-bottom:0;">Subject Line</label>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="openLoadBlogPostPicker()" style="font-size:12px;white-space:nowrap;" title="Load a published blog post into this newsletter using your blog template">📄 Load Blog Post</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openLoadBlogPostPicker()" style="font-size:12px;white-space:nowrap;" title="Load a published blog post into this newsletter using your blog template">Load Blog Post</button>
                 </div>
                 <input type="text" id="nlSubject" placeholder="Your newsletter subject...">
             </div>
@@ -2520,7 +2521,7 @@
                 </div>
                 <p id="nlModeHint" style="font-size:11px;color:var(--gray-400);margin:0 0 6px;">Click any text in the preview below to edit it directly. Drag images to insert.</p>
                 <div style="display:flex;gap:6px;margin-bottom:6px;">
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('nlImageInput').click()" id="nlInsertImageBtn" style="font-size:12px;">📷 Insert Image</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('nlImageInput').click()" id="nlInsertImageBtn" style="font-size:12px;">Insert Image</button>
                     <input type="file" id="nlImageInput" accept="image/*" style="display:none;" onchange="handleNlImagePicker(this)">
                 </div>
                 <div id="nlVisualEditor" contenteditable="true" style="border:1px solid var(--gray-200);border-radius:6px;padding:14px;background:#ffffff;min-height:400px;max-height:800px;overflow-y:auto;outline:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.6;"></div>
@@ -2583,7 +2584,7 @@
             <h2>Campaign History</h2>
             <div id="campaignList">
                 <div class="empty-state">
-                    <div class="empty-icon">&#128231;</div>
+                    
                     <p>Loading campaigns...</p>
                 </div>
             </div>
@@ -2618,7 +2619,7 @@
             </div>
             <div id="subscriberTable">
                 <div class="empty-state">
-                    <div class="empty-icon">&#128101;</div>
+                    
                     <p>Loading subscribers...</p>
                 </div>
             </div>
@@ -2643,7 +2644,7 @@
             </div>
             <div id="poemList">
                 <div class="empty-state">
-                    <div class="empty-icon">&#9998;</div>
+                    
                     <p>Loading poems...</p>
                 </div>
             </div>
@@ -2803,6 +2804,7 @@
             </div>
         </div>
         </div> <!-- /web-panel-site -->
+        </div> <!-- /siteLegacy -->
     </div> <!-- /section-website -->
 
     <!-- ==================== GOLD LIST TAB ==================== -->
@@ -3108,7 +3110,7 @@
             </div>
             <div id="glGroups">
                 <div class="empty-state">
-                    <div class="empty-icon">&#128218;</div>
+                    
                     <p>Loading word lists...</p>
                 </div>
             </div>
@@ -3134,7 +3136,7 @@
             </div>
             <div id="glLearned">
                 <div class="empty-state">
-                    <div class="empty-icon">&#127942;</div>
+                    
                     <p>Loading...</p>
                 </div>
             </div>
@@ -3161,7 +3163,7 @@
             </div>
             <div id="glPhrases">
                 <div class="empty-state">
-                    <div class="empty-icon">&#128172;</div>
+                    
                     <p>Loading phrases...</p>
                 </div>
             </div>
@@ -3398,12 +3400,10 @@
                     <div class="stat-card" style="border-left:4px solid var(--gray-400);"><div class="label">Dropped</div><div class="value" id="mediaBooksDropped">0</div></div>
                 </div>
                 <div id="booksReadingGoal" style="background:var(--purple-light);border:1px solid var(--purple);border-radius:8px;padding:12px 16px;margin-bottom:16px;cursor:pointer;display:flex;align-items:center;gap:8px;" onclick="editReadingGoal()">
-                    <span style="font-size:20px;">📚</span>
                     <span id="readingGoalText" style="font-size:14px;font-weight:600;color:var(--purple);flex:1;">Click to set a reading goal...</span>
                 </div>
                 <div id="readingGoalEditor" style="display:none;background:var(--purple-light);border:1px solid var(--purple);border-radius:8px;padding:12px 16px;margin-bottom:16px;">
                     <div style="display:flex;gap:8px;align-items:center;">
-                        <span style="font-size:20px;">📚</span>
                         <input type="text" id="readingGoalInput" placeholder="e.g. Read 24 books in 2026" style="flex:1;padding:6px 10px;border:1px solid var(--purple);border-radius:6px;font-size:14px;font-weight:600;color:var(--purple);">
                         <button onclick="saveReadingGoal()" style="padding:6px 14px;background:var(--purple);color:white;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
                         <button onclick="cancelReadingGoal()" style="padding:6px 14px;background:var(--gray-200);color:var(--gray-700);border:none;border-radius:6px;font-size:13px;cursor:pointer;">Cancel</button>
@@ -3761,7 +3761,7 @@
         <div class="ow-view" id="owViewCategories" style="display:none;">
             <div class="card">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-                    <h2 style="margin-bottom:0;">&#128188; Office Work</h2>
+                    <h2 style="margin-bottom:0;">Office Work</h2>
                     <div style="display:flex;gap:8px;align-items:center;">
                         <div style="display:flex;gap:4px;" id="owKindFilter">
                             <button class="btn btn-secondary btn-sm ow-filter-btn active" data-kind="all" onclick="owSetFilter('all')">All</button>
@@ -3953,10 +3953,10 @@
                 <div style="font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:8px;">Promote to goal</div>
                 <p style="font-size:11px;color:var(--gray-500);margin:0 0 8px;">Creates a new Intention goal from this task and links the task to it. The to-do stays on your list.</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('daily')">📅 Daily</button>
-                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('weekly')">🗓 Weekly</button>
-                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('quarterly')">📊 Quarterly</button>
-                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('yearly')">🎯 Yearly</button>
+                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('daily')">Daily</button>
+                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('weekly')">Weekly</button>
+                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('quarterly')">Quarterly</button>
+                    <button class="btn btn-secondary btn-sm" onclick="promoteTodoToGoal('yearly')">Yearly</button>
                 </div>
             </div>
 
@@ -3978,8 +3978,8 @@
         <div class="int-top-header" style="margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="switchTab('dashboard')">&larr; Dashboard</button>
             <button class="btn btn-secondary btn-sm" id="intRailToggle" onclick="intToggleRail()" title="Show/hide ventures and actions">☰ Filters</button>
-            <button class="btn btn-secondary btn-sm" onclick="intToggleKanbanView()" id="intKanbanViewToggle">🗂 Kanban</button>
-            <button class="btn btn-secondary btn-sm" onclick="intToggleYearView()" id="intYearViewToggle">🗓 Year View</button>
+            <button class="btn btn-secondary btn-sm" onclick="intToggleKanbanView()" id="intKanbanViewToggle">Kanban</button>
+            <button class="btn btn-secondary btn-sm" onclick="intToggleYearView()" id="intYearViewToggle">Year View</button>
             <span style="color:var(--gray-400);font-size:13px;margin-left:8px;" id="intActiveVentureLabel"></span>
         </div>
 
@@ -4002,11 +4002,11 @@
                 <div class="card" style="margin-bottom:0;">
                     <h3 style="margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--gray-500);">Actions</h3>
                     <div style="display:flex;flex-direction:column;gap:6px;">
-                        <button class="btn btn-secondary btn-sm" onclick="intOpenReviewModal()" style="text-align:left;">📋 Weekly Review</button>
-                        <button class="btn btn-secondary btn-sm" onclick="intOpenQReviewModal()" style="text-align:left;">📊 Quarterly Review</button>
-                        <button class="btn btn-secondary btn-sm" onclick="intOpenDigestModal()" style="text-align:left;">✉ Digest</button>
+                        <button class="btn btn-secondary btn-sm" onclick="intOpenReviewModal()" style="text-align:left;">Weekly Review</button>
+                        <button class="btn btn-secondary btn-sm" onclick="intOpenQReviewModal()" style="text-align:left;">Quarterly Review</button>
+                        <button class="btn btn-secondary btn-sm" onclick="intOpenDigestModal()" style="text-align:left;">Digest</button>
                         <button class="btn btn-secondary btn-sm" onclick="intExportGoals()" style="text-align:left;">⬇ Export</button>
-                        <button class="btn btn-secondary btn-sm" onclick="intToggleArchiveView()" style="text-align:left;">🗃 Archive</button>
+                        <button class="btn btn-secondary btn-sm" onclick="intToggleArchiveView()" style="text-align:left;">Archive</button>
                     </div>
                 </div>
             </div>
@@ -4075,7 +4075,7 @@
             </div>
             <div class="form-group">
                 <label>Icon (optional emoji)</label>
-                <input type="text" id="intVentureIconInput" placeholder="e.g. 🧘" maxlength="4">
+                <input type="text" id="intVentureIconInput" placeholder="optional" maxlength="4">
             </div>
             <div class="form-group">
                 <label>Why this venture matters</label>
@@ -4427,7 +4427,7 @@
                      ondragover="event.preventDefault();this.style.borderColor='var(--primary)'"
                      ondragleave="this.style.borderColor='var(--gray-300)'"
                      ondrop="handleAudioDrop(event)">
-                    <div style="font-size:24px;margin-bottom:4px;">🎵</div>
+                    
                     <div style="font-size:14px;color:var(--gray-600);">Drop audio files here or click to select</div>
                     <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">MP3, M4A, AAC, OGG, WAV, FLAC — bulk upload supported</div>
                 </div>
@@ -4471,7 +4471,7 @@
                     <button onclick="audioPlayerToggle()" id="audioPlayBtn" style="background:var(--primary);border:none;color:white;width:48px;height:48px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">▶</button>
                     <button onclick="audioPlayerSeekFwd()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-500);" title="Forward 15s">+15s</button>
                     <button onclick="audioPlayerNext()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--gray-600);" title="Next">⏭</button>
-                    <button onclick="cycleRepeatMode()" id="audioRepeatBtn" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-400);padding:4px 8px;" title="Repeat off">🔁</button>
+                    <button onclick="cycleRepeatMode()" id="audioRepeatBtn" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-400);padding:4px 8px;" title="Repeat off">↻</button>
                 </div>
             </div>
 
@@ -4490,7 +4490,7 @@
             <div id="fileUploadArea" style="display:none;margin-bottom:16px;">
                 <div style="border:2px dashed var(--gray-300);border-radius:8px;padding:24px;text-align:center;cursor:pointer;margin-bottom:12px;"
                      onclick="document.getElementById('fileInput').click()">
-                    <div style="font-size:24px;margin-bottom:4px;">📁</div>
+                    
                     <div style="font-size:13px;color:var(--gray-600);">Click to select a file (up to 500 MB)</div>
                     <div style="font-size:11px;color:var(--gray-400);margin-top:2px;">Video, audio, images, documents</div>
                 </div>
@@ -4559,6 +4559,7 @@
 <script src="/guru/js/guru-intention.js"></script>
 <script src="/guru/js/guru-tools.js"></script>
 <script src="/guru/js/guru-website.js"></script>
+<script src="/guru/js/guru-site.js"></script>
 <script src="/guru/js/guru-comments.js"></script>
 <script>init();</script>
 

@@ -474,7 +474,7 @@ async function renderAudioTrackList() {
         }
 
         return `<div data-track-idx="${i}" data-track-key="${t.key}" onclick="playAudioTrack(${globalIdx})" style="display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-radius:6px;transition:background 0.15s;${isPlaying ? 'background:var(--primary-light,#ede9fe);' : ''}" onmouseover="if(!this.classList.contains('drag-over'))this.style.background=this.style.background||'var(--gray-50)'" onmouseout="if(!this.classList.contains('drag-over'))this.style.background='${isPlaying ? 'var(--primary-light,#ede9fe)' : ''}'">
-            <span style="font-size:16px;width:24px;text-align:center;">${isPlaying ? '&#128266;' : '&#127925;'}</span>
+            <span style="font-size:16px;width:24px;text-align:center;">${isPlaying ? '▶' : '♪'}</span>
             <span style="flex:1;font-weight:${isPlaying ? '600' : '400'};color:${isPlaying ? 'var(--primary)' : 'var(--gray-700)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</span>
             ${offlineIcon}
             <span style="font-size:11px;color:var(--gray-400);">${sizeMB} MB</span>${manageControls}
@@ -728,7 +728,7 @@ function cycleRepeatMode() {
 }
 
 function updateRepeatButtons() {
-    const labels = { off: '🔁', all: '🔁', one: '🔂' };
+    const labels = { off: '↻', all: '↻', one: '↻1' };
     const colors = { off: 'var(--gray-400)', all: 'var(--primary)', one: 'var(--green)' };
     const titles = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' };
     const mainBtn = document.getElementById('audioRepeatBtn');
@@ -1313,7 +1313,7 @@ async function loadFiles() {
             container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--gray-400);">No files uploaded yet.</div>';
             return;
         }
-        const icons = { video: '🎬', audio: '🎵', image: '🖼️', pdf: '📄', default: '📁' };
+        const icons = { video: 'VID', audio: 'AUD', image: 'IMG', pdf: 'PDF', default: 'FILE' };
         container.innerHTML = files.map(f => {
             const ext = '.' + f.name.split('.').pop().toLowerCase();
             let icon = icons.default;
@@ -1327,15 +1327,15 @@ async function loadFiles() {
             const dlUrl = `${f.url}${sep}download=1`;
             const btnStyle = 'background:none;border:none;cursor:pointer;font-size:16px;padding:4px 6px;line-height:1;';
             return `<div style="display:flex;align-items:center;gap:6px;padding:10px 8px;border-bottom:1px solid var(--gray-100);">
-                <span style="font-size:20px;">${icon}</span>
+                <span style="font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--gray-500);border:1px solid var(--gray-200);border-radius:4px;padding:2px 4px;min-width:34px;text-align:center;">${icon}</span>
                 <span style="flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">${esc(f.name)}</span>
                 <span style="font-size:11px;color:var(--gray-400);">${sizeMB} MB</span>
                 <span style="font-size:11px;color:var(--gray-400);">${date}</span>
-                <a href="${f.url}" target="_blank" rel="noopener" title="Open" style="${btnStyle}text-decoration:none;color:var(--primary);">👁</a>
+                <a href="${f.url}" target="_blank" rel="noopener" title="Open" style="${btnStyle}text-decoration:none;color:var(--primary);font-size:12px;">Open</a>
                 <a href="${dlUrl}" download="${esc(f.name)}" title="Download" style="${btnStyle}text-decoration:none;color:var(--primary);">⬇</a>
-                <button onclick="copyToClipboard('${f.url}')" title="Copy URL" style="${btnStyle}color:var(--gray-500);">🔗</button>
-                <button onclick="renameFile('${f.key}','${esc(f.name)}')" title="Rename" style="${btnStyle}color:var(--blue);">✏️</button>
-                <button onclick="deleteFile('${f.key}')" title="Delete" style="${btnStyle}color:var(--red);">🗑</button>
+                <button onclick="copyToClipboard('${f.url}')" title="Copy URL" style="${btnStyle}color:var(--gray-500);font-size:12px;">Copy</button>
+                <button onclick="renameFile('${f.key}','${esc(f.name)}')" title="Rename" style="${btnStyle}color:var(--blue);">✎</button>
+                <button onclick="deleteFile('${f.key}')" title="Delete" style="${btnStyle}color:var(--red);">✕</button>
             </div>`;
         }).join('');
     } catch (e) {

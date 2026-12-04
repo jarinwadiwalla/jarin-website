@@ -494,7 +494,7 @@ async function loadDrafts() {
 function renderDraftList(drafts) {
     const container = document.getElementById('draftList');
     if (!drafts || drafts.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128196;</div><p>No drafts yet. Click "New Post" to start writing.</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No drafts yet. Click "New Post" to start writing.</p></div>';
         return;
     }
     container.innerHTML = drafts.map(d => {
@@ -871,7 +871,7 @@ async function loadPoems() {
 function renderPoemList(poems) {
     const container = document.getElementById('poemList');
     if (!poems || poems.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#9998;</div><p>No poems yet. Click "+ New Poem" to start.</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No poems yet. Click "+ New Poem" to start.</p></div>';
         return;
     }
     // Sort poems based on dropdown

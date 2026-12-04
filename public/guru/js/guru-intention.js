@@ -176,7 +176,7 @@ function renderIntention() {
     if (lbl) {
         const v = intVentureById(intActiveVentureId);
         const streak = intDailyMetaStreak();
-        const streakStr = streak > 0 ? ` · ${streak}-day streak 🔥` : '';
+        const streakStr = streak > 0 ? ` · ${streak}-day streak` : '';
         lbl.textContent = (v ? `Scoped to: ${v.name}` : 'All ventures') + streakStr;
     }
 }
@@ -203,7 +203,7 @@ function renderIntentionVentureRail() {
              style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:4px;background:${intActiveVentureId === v.id ? '#f0f9ff' : 'transparent'};opacity:${v.status === 'archived' ? '0.5' : '1'};"
              onclick="intSetActiveVenture('${v.id}')">
             <span style="width:10px;height:10px;border-radius:50%;background:${intEscape(v.color || '#3b82f6')};"></span>
-            <span style="flex:1;font-weight:${intActiveVentureId === v.id ? '600' : '500'};">${v.icon ? intEscape(v.icon) + ' ' : ''}${intEscape(v.name)}</span>
+            <span style="flex:1;font-weight:${intActiveVentureId === v.id ? '600' : '500'};">${intEscape(v.name)}</span>
             <button onclick="event.stopPropagation();intOpenVentureModal('${v.id}')"
                     style="background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:14px;padding:0 4px;">✎</button>
         </div>`;
@@ -357,7 +357,7 @@ function renderGoalCard(g) {
         : '';
 
     const ventureChips = ventures.length
-        ? ventures.map(vv => `<span style="background:${intEscape(vv.color || '#3b82f6')}22;color:${intEscape(vv.color || '#3b82f6')};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${vv.icon ? intEscape(vv.icon) + ' ' : ''}${intEscape(vv.name)}</span>`).join('')
+        ? ventures.map(vv => `<span style="background:${intEscape(vv.color || '#3b82f6')}22;color:${intEscape(vv.color || '#3b82f6')};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${intEscape(vv.name)}</span>`).join('')
         : '<span style="color:var(--gray-400);font-size:11px;">Personal</span>';
 
     // Priority chip — always clickable, cycles through none → P1 → P2 → P3 → none.
@@ -407,7 +407,7 @@ function renderGoalCard(g) {
         ? `<button onclick="event.stopPropagation();intOpenGoalModal('${g.horizon}','${blockers[0].id}')"
                    title="${openBlockers.length} of ${blockers.length} blockers still open${blockers.length ? '. Click to open the first: ' + intEscape(blockers[0].title) : ''}"
                    style="background:${openBlockers.length ? '#fef3c7' : '#dcfce7'};color:${openBlockers.length ? '#92400e' : '#15803d'};border:none;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:600;cursor:pointer;">
-                ${openBlockers.length ? '⛓' : '✓'} Blocked by ${blockers.length}${openBlockers.length ? ` (${openBlockers.length} open)` : ''}
+                ${openBlockers.length ? '!' : '✓'} Blocked by ${blockers.length}${openBlockers.length ? ` (${openBlockers.length} open)` : ''}
             </button>`
         : '';
     // "Blocks N" — the reverse: how many other goals are waiting on this one.
@@ -440,7 +440,7 @@ function renderGoalCard(g) {
         const doneToday = h.lastCompletedDate === today;
         return `<span title="${intEscape(h.name)} — current streak ${h.currentStreak || 0}"
                        style="display:inline-flex;align-items:center;gap:4px;background:${doneToday ? '#dcfce7' : '#f3f4f6'};color:${doneToday ? '#15803d' : 'var(--gray-600)'};border-radius:999px;padding:2px 8px;font-size:11px;font-weight:500;">
-                    ${doneToday ? '✓' : '○'} ${intEscape(h.name)}${h.currentStreak ? ` · ${h.currentStreak}🔥` : ''}
+                    ${doneToday ? '✓' : '○'} ${intEscape(h.name)}${h.currentStreak ? ` · ${h.currentStreak}-day streak` : ''}
                 </span>`;
     }).join(' ');
 
@@ -573,7 +573,7 @@ function renderDashVentureChips() {
         chip('', 'All', '', !intActiveVentureId),
     ];
     for (const v of active) {
-        const lbl = (v.icon ? v.icon + ' ' : '') + intEscape(v.name);
+        const lbl = intEscape(v.name);
         items.push(chip(v.id, lbl, v.color, intActiveVentureId === v.id));
     }
     root.innerHTML = items.join('');
@@ -790,7 +790,7 @@ function intOpenGoalModal(horizon, id, presetStatus) {
             const isChecked = checkedSet.has(v.id);
             return `<label style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid ${isChecked ? color : 'var(--gray-200)'};border-radius:999px;background:${isChecked ? color + '15' : 'white'};cursor:pointer;font-size:12px;">
                 <input type="checkbox" class="int-goal-venture-cb" value="${intEscape(v.id)}" ${isChecked ? 'checked' : ''} onchange="intGoalVentureCbChange(this, '${intEscape(color)}')" style="width:14px;height:14px;cursor:pointer;">
-                <span style="color:${isChecked ? color : 'var(--gray-700)'};font-weight:${isChecked ? '600' : '500'};">${v.icon ? intEscape(v.icon) + ' ' : ''}${intEscape(v.name)}${v.status !== 'active' ? ` <span style="opacity:0.6;">(${intEscape(v.status)})</span>` : ''}</span>
+                <span style="color:${isChecked ? color : 'var(--gray-700)'};font-weight:${isChecked ? '600' : '500'};">${intEscape(v.name)}${v.status !== 'active' ? ` <span style="opacity:0.6;">(${intEscape(v.status)})</span>` : ''}</span>
             </label>`;
         }).join('');
     }
@@ -1107,7 +1107,7 @@ function renderTodayGoalsWidget() {
     root.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:var(--gray-500);">
             <span>${doneCount} of ${total} done today</span>
-            ${streak > 0 ? `<span style="font-weight:600;color:var(--gray-700);">${streak}-day streak 🔥</span>` : ''}
+            ${streak > 0 ? `<span style="font-weight:600;color:var(--gray-700);">${streak}-day streak</span>` : ''}
         </div>
         ${rows}`;
 }
@@ -1448,7 +1448,7 @@ async function intReviewStep(direction) {
             // After step 3 finishes, refresh data and close.
             await loadIntention();
             intCloseReviewModal();
-            showToast('Weekly review saved 🎉', 'success');
+            showToast('Weekly review saved', 'success');
             return;
         }
     }
@@ -1728,7 +1728,7 @@ async function intQReviewStep(direction) {
             await _qReviewPersistStep3();
             await loadIntention();
             intCloseQReviewModal();
-            showToast('Quarter closed out 🎯', 'success');
+            showToast('Quarter closed out', 'success');
             return;
         }
     }
@@ -1859,8 +1859,8 @@ function intApplyViewMode() {
 
     // Toggle button labels — pressed-state button shows "↩ Quarter" so it's
     // clear how to get back to the default horizon stack from year/kanban.
-    if (kanbanBtn) kanbanBtn.textContent = _intViewMode === 'kanban' ? '↩ Quarter' : '🗂 Kanban';
-    if (yearBtn)   yearBtn.textContent   = _intViewMode === 'year'   ? '↩ Quarter' : '🗓 Year View';
+    if (kanbanBtn) kanbanBtn.textContent = _intViewMode === 'kanban' ? '↩ Quarter' : 'Kanban';
+    if (yearBtn)   yearBtn.textContent   = _intViewMode === 'year'   ? '↩ Quarter' : 'Year View';
 
     if (_intViewMode === 'kanban')  renderIntentionKanbanView();
     if (_intViewMode === 'year')    renderIntentionYearView();
@@ -2213,7 +2213,7 @@ function renderIntentionKanbanView() {
         // Over-limit banner sits below the lane hint, before the cards.
         const warning = over
             ? `<div style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;">
-                    🚨 Over WIP: ${goals.length} / ${limit}. Move ${goals.length - limit} card${goals.length - limit === 1 ? '' : 's'} before pulling more.
+                    Over WIP: ${goals.length} / ${limit}. Move ${goals.length - limit} card${goals.length - limit === 1 ? '' : 's'} before pulling more.
                 </div>`
             : '';
 
@@ -2424,10 +2424,10 @@ function intRenderKanbanCard(g, currentLaneId) {
                 <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
                     ${prioCfg ? `<span style="background:${prioCfg.bg};color:${prioCfg.fg};border-radius:3px;padding:0 5px;font-size:10px;font-weight:700;">${prioCfg.label}</span>` : ''}
                     ${g.size ? `<span style="background:#f3f4f6;color:#475569;border:1px solid #e5e7eb;border-radius:3px;padding:0 5px;font-size:10px;font-weight:600;">${intEscape(g.size)}</span>` : ''}
-                    ${openBlockers ? `<span title="${openBlockers} open blocker${openBlockers === 1 ? '' : 's'}" style="background:#fef3c7;color:#92400e;border-radius:3px;padding:0 5px;font-size:10px;font-weight:600;">⛓ ${openBlockers}</span>` : ''}
+                    ${openBlockers ? `<span title="${openBlockers} open blocker${openBlockers === 1 ? '' : 's'}" style="background:#fef3c7;color:#92400e;border-radius:3px;padding:0 5px;font-size:10px;font-weight:600;">Blocked ${openBlockers}</span>` : ''}
                     ${dueChip}
                     ${owChip}
-                    ${ventures.length ? ventures.slice(0, 2).map(vv => `<span style="background:${intEscape(vv.color || '#3b82f6')}22;color:${intEscape(vv.color || '#3b82f6')};border-radius:3px;padding:0 5px;font-size:10px;font-weight:500;">${vv.icon ? intEscape(vv.icon) + ' ' : ''}${intEscape(vv.name)}</span>`).join('') : ''}
+                    ${ventures.length ? ventures.slice(0, 2).map(vv => `<span style="background:${intEscape(vv.color || '#3b82f6')}22;color:${intEscape(vv.color || '#3b82f6')};border-radius:3px;padding:0 5px;font-size:10px;font-weight:500;">${intEscape(vv.name)}</span>`).join('') : ''}
                     ${ventures.length > 2 ? `<span style="color:var(--gray-400);font-size:10px;">+${ventures.length - 2}</span>` : ''}
                 </div>
             </div>`;

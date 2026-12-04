@@ -43,7 +43,7 @@
 
     --paper: #F7F3ED;
     --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
-    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-ui: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --radius-lg: 16px;
     --radius-md: 12px;
     --radius-sm: 9px;
@@ -80,25 +80,99 @@ h1, h2:not([style*="font-size"]), h3:not([style*="font-size"]),
 h3 { font-size: 19px; line-height: 1.25; }
 h2[style*="font-size"], h3[style*="font-size"] { font-weight: 600; letter-spacing: -0.005em; color: var(--gray-900); }
 
-/* Dashboard greeting */
-.dash-welcome { margin: 6px 2px 26px; }
+/* Dashboard greeting: italic serif with a hairline, like the website hero */
+.dash-welcome { margin: 10px 2px 30px; }
 .dash-welcome-title {
     font-family: var(--font-display);
-    font-size: 40px;
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: 0;
+    font-size: 46px;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.08;
+    letter-spacing: 0.01em;
     color: var(--gray-900);
+}
+.dash-welcome-title::after {
+    content: "";
+    display: block;
+    width: 56px;
+    height: 1px;
+    background: var(--accent-clay);
+    opacity: 0.7;
+    margin: 16px 0 12px;
 }
 .dash-welcome-date {
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--gray-500);
 }
+
+/* Habits / Notes / Health: quiet editorial tiles */
+.dash-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+.dash-tile {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 22px 24px 20px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.dash-tile:hover { border-color: rgba(86, 112, 95, 0.45); box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+.dash-tile:focus-visible { box-shadow: var(--ring); }
+.dash-tile-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent-clay);
+}
+.dash-tile-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--gray-900);
+}
+.dash-tile-sub { font-size: 13px; color: var(--gray-500); }
+.dash-tile-go {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--gray-200);
+    align-self: stretch;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary);
+}
+.dash-tile:hover .dash-tile-go span { margin-left: 4px; }
+.dash-tile-go span { transition: margin .25s ease; }
+
+/* No emoji badges anywhere */
+.empty-icon { display: none !important; }
+
 @media (max-width: 900px) {
-    .dash-welcome-title { font-size: 30px; }
+    .dash-welcome-title { font-size: 34px; }
+    .dash-tiles { gap: 8px; margin-bottom: 20px; }
+    .dash-tile { padding: 14px 12px 12px; border-radius: var(--radius-md); }
+    .dash-tile-eyebrow { font-size: 9px; letter-spacing: 0.16em; }
+    .dash-tile-title { font-size: 24px; }
+    .dash-tile-sub { font-size: 11px; line-height: 1.3; }
+    .dash-tile-go { margin-top: 10px; padding-top: 8px; font-size: 10px; letter-spacing: 0.12em; }
 }
 
 /* ── Focus banner ── */
@@ -339,3 +413,6 @@ table th {
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
 }
+
+/* Dashboard card titles echo the website's italic serif */
+#section-dashboard .card h2:not([style*="font-size"]) { font-style: italic; font-weight: 400; font-size: 26px; }

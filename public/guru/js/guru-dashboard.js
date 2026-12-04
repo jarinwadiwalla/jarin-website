@@ -455,7 +455,7 @@ async function loadCampaigns() {
 function renderCampaigns(campaigns) {
     const container = document.getElementById('campaignList');
     if (!campaigns || campaigns.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128231;</div><p>No campaigns sent yet.</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No campaigns sent yet.</p></div>';
         return;
     }
     let html = '<table><thead><tr><th>Subject</th><th>Sent</th><th>Recipients</th><th>Status</th></tr></thead><tbody>';
@@ -704,7 +704,7 @@ async function loadSubscribers() {
 function renderSubscribers(subscribers) {
     const container = document.getElementById('subscriberTable');
     if (!subscribers || subscribers.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128101;</div><p>No subscribers yet.</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No subscribers yet.</p></div>';
         return;
     }
     const active = subscribers.filter(s => !s.unsubscribed).length;
@@ -755,7 +755,7 @@ document.getElementById('subscriberModal').addEventListener('click', function(e)
 function renderSubscriberModal(subscribers) {
     const container = document.getElementById('subscriberModalContent');
     if (!subscribers || subscribers.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128101;</div><p>No subscribers yet.</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No subscribers yet.</p></div>';
         return;
     }
     const active = subscribers.filter(s => !s.unsubscribed);
@@ -886,7 +886,7 @@ function _todoSort(arr) {
 function renderTodoList(todos) {
     const container = document.getElementById('todoList');
     if (!todos || todos.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#9745;</div><p>No tasks yet. Add one above!</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No tasks yet. Add one above!</p></div>';
         return;
     }
     // Honor the dashboard venture filter (shared with the Intention tab via intActiveVentureId).
@@ -914,7 +914,7 @@ function renderTodoRow(t) {
         chips.push(`<span title="${prio.label} priority" style="background:${prio.color}22;color:${prio.color};border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:0.04em;">${prio.symbol}</span>`);
     }
     if (ven) {
-        chips.push(`<span title="${escapeHtml(ven.name)}" style="background:${escapeHtml(ven.color || '#3b82f6')}22;color:${escapeHtml(ven.color || '#3b82f6')};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${ven.icon ? escapeHtml(ven.icon) + ' ' : ''}${escapeHtml(ven.name)}</span>`);
+        chips.push(`<span title="${escapeHtml(ven.name)}" style="background:${escapeHtml(ven.color || '#3b82f6')}22;color:${escapeHtml(ven.color || '#3b82f6')};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${escapeHtml(ven.name)}</span>`);
     }
     if (goal) {
         chips.push(`<span title="rolls up to ${goal.horizon} goal: ${escapeHtml(goal.title)}" style="background:#f3f4f6;color:var(--gray-600);border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">→ ${escapeHtml(goal.title)}</span>`);
@@ -931,7 +931,7 @@ function renderTodoRow(t) {
         <span class="todo-date">${date}</span>
         <div class="todo-actions">
             <button title="Edit" onclick="openTodoModal('${t.id}')">&#9776;</button>
-            <button title="Delete" onclick="deleteTodo('${t.id}')">&#128465;</button>
+            <button title="Delete" onclick="deleteTodo('${t.id}')">&#10005;</button>
         </div>
     </div>`;
 }

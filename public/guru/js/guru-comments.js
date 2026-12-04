@@ -25,7 +25,7 @@ async function loadComments() {
 
         if (!comments.length) {
             container.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--gray-400);">' +
-                '<div style="font-size:32px;margin-bottom:8px;">&#128172;</div>' +
+                
                 '<p>No ' + (status || '') + ' comments</p></div>';
             return;
         }

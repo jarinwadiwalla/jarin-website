@@ -324,7 +324,7 @@ function buildWordDetail(e) {
 function renderGoldListGroups(active) {
     const container = document.getElementById('glGroups');
     if (!active.length) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128218;</div><p>No active word lists. Add a head list above!</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No active word lists. Add a head list above!</p></div>';
         return;
     }
 
@@ -349,7 +349,7 @@ function renderGoldListGroups(active) {
                 ${glPlayBtnHtml(e.audioUrl)}
                 <span class="gl-translation hidden" onclick="this.classList.toggle('hidden')">${escapeHtml(e.translation)}</span>
                 <button style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--primary);" onclick="editGoldListEntry('${e.id}')" title="Edit">&#9998;</button>
-                <button style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--gray-400);" onclick="deleteGoldListEntry('${e.id}')" title="Delete">&#128465;</button>
+                <button style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--gray-400);" onclick="deleteGoldListEntry('${e.id}')" title="Delete">&#10005;</button>
                 ${metaTags ? `<div class="gl-meta-tags" style="width:100%;padding-left:0;">${metaTags}</div>` : ''}
                 ${detail}
             </div>`;
@@ -400,7 +400,7 @@ function filterLearnedWords() {
 function renderLearnedFiltered(learned) {
     const container = document.getElementById('glLearned');
     if (!learned.length) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#127942;</div><p>No words learned yet. Keep studying!</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No words learned yet. Keep studying!</p></div>';
         return;
     }
 
@@ -441,7 +441,7 @@ function renderPhraseBook(phrases) {
 function renderPhraseBookFiltered(phrases) {
     const container = document.getElementById('glPhrases');
     if (!phrases.length) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128172;</div><p>No phrases or idioms yet. Add entries with type "Phrase" or "Idiom".</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>No phrases or idioms yet. Add entries with type "Phrase" or "Idiom".</p></div>';
         return;
     }
 

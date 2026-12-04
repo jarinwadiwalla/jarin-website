@@ -247,7 +247,7 @@ function owRenderCategoryList() {
         const ventureChips = catVentures.length
             ? catVentures.map(vv => {
                 const vColor = vv.color || '#3b82f6';
-                return `<span style="background:${vColor}22;color:${vColor};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${vv.icon ? esc(vv.icon) + ' ' : ''}${esc(vv.name)}</span>`;
+                return `<span style="background:${vColor}22;color:${vColor};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:500;">${esc(vv.name)}</span>`;
             }).join(' ')
             : '';
 
@@ -657,7 +657,7 @@ function owRenderAnalytics() {
                 const v = intVentures.find(x => x.id === vid);
                 return {
                     id: vid,
-                    name: v ? ((v.icon ? v.icon + ' ' : '') + v.name) : '— Personal —',
+                    name: v ? (v.name) : '— Personal —',
                     color: v ? (v.color || OW_DEFAULT_COLOR) : '#9ca3af',
                     total,
                 };
@@ -955,7 +955,7 @@ function owRenderCategoryVentureChips(checkedIds) {
         const isChecked = checkedIds.has(v.id);
         return `<label style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid ${isChecked ? color : 'var(--gray-200)'};border-radius:999px;background:${isChecked ? color + '15' : 'white'};cursor:pointer;font-size:12px;">
             <input type="checkbox" class="ow-cat-venture-cb" value="${esc(v.id)}" ${isChecked ? 'checked' : ''} onchange="owCatVentureCbChange(this, '${esc(color)}')" style="width:14px;height:14px;cursor:pointer;">
-            <span style="color:${isChecked ? color : 'var(--gray-700)'};font-weight:${isChecked ? '600' : '500'};">${v.icon ? esc(v.icon) + ' ' : ''}${esc(v.name)}${v.status !== 'active' ? ` <span style="opacity:0.6;">(${esc(v.status)})</span>` : ''}</span>
+            <span style="color:${isChecked ? color : 'var(--gray-700)'};font-weight:${isChecked ? '600' : '500'};">${esc(v.name)}${v.status !== 'active' ? ` <span style="opacity:0.6;">(${esc(v.status)})</span>` : ''}</span>
         </label>`;
     }).join('');
 }

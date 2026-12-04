@@ -249,7 +249,7 @@ function buildVentureOptions(selectedVentureId) {
     const sorted = [...all].sort((a, b) => (order[a.status] || 3) - (order[b.status] || 3));
     let opts = `<option value=""${!selectedVentureId ? ' selected' : ''}>— Personal —</option>`;
     for (const v of sorted) {
-        const lbl = (v.icon ? v.icon + ' ' : '') + v.name + (v.status !== 'active' ? ' (' + v.status + ')' : '');
+        const lbl = v.name + (v.status !== 'active' ? ' (' + v.status + ')' : '');
         opts += `<option value="${esc(v.id)}"${v.id === selectedVentureId ? ' selected' : ''}>${esc(lbl)}</option>`;
     }
     return opts;
@@ -317,7 +317,7 @@ function buildHabitItem(h, done, idx, total, allGroupNames) {
     const freq = h.frequency || 'daily';
     const streakUnit = freq === 'weekly' ? 'week' : freq === 'monthly' ? 'month' : 'day';
     const streak = h.currentStreak > 0
-        ? `<span class="habit-streak">&#128293; ${h.currentStreak} ${streakUnit}${h.currentStreak !== 1 ? 's' : ''}</span>` : '';
+        ? `<span class="habit-streak">${h.currentStreak} ${streakUnit}${h.currentStreak !== 1 ? 's' : ''}</span>` : '';
     // When scheduleDays is set, the day badge replaces the W/M frequency badge (which would be misleading)
     let freqBadge = '';
     if (h.scheduleDays) {
@@ -867,8 +867,8 @@ function renderHabitsStatsView() {
                 <div><strong style="font-size:14px;">${esc(h.name)}</strong>${freqLabel}
                     <span style="font-size:11px;color:var(--gray-400);margin-left:8px;">${esc(h.category || '')}</span></div>
                 <div style="display:flex;gap:16px;font-size:13px;color:var(--gray-600);">
-                    <span>&#128293; ${h.currentStreak || 0}${streakUnit} current</span>
-                    <span>&#127942; ${h.longestStreak || 0}${streakUnit} best</span>
+                    <span>${h.currentStreak || 0}${streakUnit} current</span>
+                    <span>${h.longestStreak || 0}${streakUnit} best</span>
                     <span>${h.totalCompletions || 0} total</span>
                     <span>${rate.toFixed(0)}% rate</span>
                     ${valueStats}
@@ -892,7 +892,7 @@ function renderHabitsStatsView() {
                     <span style="font-size:11px;color:var(--gray-400);margin-left:8px;">${esc(h.category || '')}</span>
                 </div>
                 <div style="display:flex;gap:14px;align-items:center;font-size:12px;color:var(--gray-500);">
-                    <span>&#127942; ${h.longestStreak || 0}${streakUnit} best</span>
+                    <span>${h.longestStreak || 0}${streakUnit} best</span>
                     <span>${h.totalCompletions || 0} total</span>
                     <button class="btn btn-secondary btn-sm" style="padding:3px 10px;font-size:11px;" onclick="unarchiveHabitById('${h.id}')">Unarchive</button>
                     <button class="btn btn-sm" style="padding:3px 10px;font-size:11px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;" onclick="deleteHabitById('${h.id}')">Delete</button>
