@@ -1160,44 +1160,135 @@ function wkSexComputeStats(months) {
     };
 }
 
-// Monthly bar chart for the last N months. SVG so it scales width-wise.
-function wkSexBuildFreqChart(months) {
-    const totals = wkSexMonthTotals();
-    const keys = wkSexLastMonthKeys(months);
-    const buckets = keys.map(k => ({ key: k, count: totals.get(k) || 0 }));
+// ── Year view ──
+// Jan–Dec bars for one calendar year, with the monthly average drawn as a
+// dashed line. The average covers months from the first one with anything
+// logged through the last finished month (the current month is still in
+// progress, so it doesn't drag the average down).
+let wkSexYear = new Date().getFullYear();
 
-    const W = 600, H = 130, PAD_L = 28, PAD_R = 8, PAD_T = 14, PAD_B = 22;
+function wkSexSetYear(y) {
+    wkSexYear = y;
+    renderWkSex();
+}
+
+function wkSexYearStats(year) {
+    const totals = wkSexMonthTotals();
+    const now = new Date();
+    const months = [];
+    for (let m = 0; m < 12; m++) {
+        const key = year + '-' + String(m + 1).padStart(2, '0');
+        months.push({ key, m, count: totals.get(key) || 0 });
+    }
+    const total = months.reduce((s, x) => s + x.count, 0);
+
+    // Last month that counts toward the average: December for past years,
+    // last month for this year (or this month if it's January).
+    let endIdx = 11;
+    if (year === now.getFullYear()) endIdx = Math.max(0, now.getMonth() - 1);
+    if (year > now.getFullYear()) endIdx = -1;
+    const startIdx = months.findIndex(x => x.count > 0);
+    let avg = null, avgFrom = null, avgTo = null;
+    if (startIdx !== -1 && startIdx <= endIdx) {
+        const span = months.slice(startIdx, endIdx + 1);
+        avg = span.reduce((s, x) => s + x.count, 0) / span.length;
+        avgFrom = months[startIdx].key;
+        avgTo = months[endIdx].key;
+    }
+    let best = null;
+    for (const x of months) if (x.count > 0 && (!best || x.count > best.count)) best = x;
+    return { months, total, avg, avgFrom, avgTo, best };
+}
+
+function wkSexYearsWithData() {
+    const years = new Set(wkAllSex.map(e => parseInt(e.date.slice(0, 4), 10)));
+    years.add(new Date().getFullYear());
+    return [...years].filter(Number.isFinite).sort((a, b) => a - b);
+}
+
+function wkSexBuildYearChart(year, st) {
+    const now = new Date();
+    // Narrow screens get a narrower canvas so the text renders larger.
+    const narrow = window.innerWidth < 600;
+    const W = narrow ? 360 : 640, H = narrow ? 230 : 240, PAD_L = narrow ? 24 : 34, PAD_R = narrow ? 4 : 12, PAD_T = 26, PAD_B = 30;
     const plotW = W - PAD_L - PAD_R;
     const plotH = H - PAD_T - PAD_B;
-    const maxCount = Math.max(1, ...buckets.map(b => b.count));
-    const barGap = 6;
-    const barW = (plotW - barGap * (buckets.length - 1)) / buckets.length;
+    const maxVal = Math.max(1, ...st.months.map(x => x.count), st.avg || 0);
+    const step = maxVal <= 5 ? 1 : maxVal <= 10 ? 2 : maxVal <= 25 ? 5 : 10;
+    const top = Math.ceil(maxVal / step) * step;
+    const yFor = v => PAD_T + plotH - (v / top) * plotH;
+    const slot = plotW / 12;
+    const barW = Math.min(34, slot * (narrow ? 0.7 : 0.62));
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;max-height:170px;display:block;">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Intimate times per month in ${year}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;font-family:var(--font-ui, Inter, sans-serif);">`;
 
-    for (const tick of [...new Set([0, Math.ceil(maxCount / 2), maxCount])]) {
-        const y = PAD_T + plotH - (tick / maxCount) * plotH;
-        svg += `<line x1="${PAD_L}" y1="${y}" x2="${PAD_L + plotW}" y2="${y}" stroke="var(--gray-200)" stroke-width="0.5"/>`;
-        svg += `<text x="${PAD_L - 4}" y="${y + 3}" font-size="9" text-anchor="end" fill="var(--gray-400)">${tick}</text>`;
+    for (let t = 0; t <= top; t += step) {
+        const y = yFor(t);
+        svg += `<line x1="${PAD_L}" y1="${y}" x2="${PAD_L + plotW}" y2="${y}" stroke="var(--gray-200)" stroke-width="1"/>`;
+        svg += `<text x="${PAD_L - 8}" y="${y + 4}" font-size="11" text-anchor="end" fill="var(--gray-400)">${t}</text>`;
     }
 
-    buckets.forEach((b, i) => {
-        const x = PAD_L + i * (barW + barGap);
-        const h = (b.count / maxCount) * plotH;
+    st.months.forEach(x => {
+        const cx = PAD_L + slot * x.m + slot / 2;
+        const isFuture = year > now.getFullYear() || (year === now.getFullYear() && x.m > now.getMonth());
+        const isCurrent = year === now.getFullYear() && x.m === now.getMonth();
+        const h = (x.count / top) * plotH;
         const y = PAD_T + plotH - h;
-        const isCurrent = i === buckets.length - 1;
-        const fill = b.count === 0 ? '#f1f5f9' : (isCurrent ? '#db2777' : '#f472b6');
-        const tip = `${wkSexMonthLabel(b.key)}: ${b.count}`;
-        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" fill="${fill}" rx="2"><title>${tip}</title></rect>`;
-        if (b.count > 0) {
-            svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" font-size="9" text-anchor="middle" fill="var(--gray-600)" font-weight="600">${b.count}</text>`;
+        const fill = x.count === 0 ? 'none' : (isCurrent ? '#db2777' : '#ec8fb8');
+        if (x.count > 0) {
+            svg += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" rx="5"><title>${wkSexMonthLabel(x.key)}: ${x.count}</title></rect>`;
+            svg += `<text x="${cx.toFixed(1)}" y="${(y - 7).toFixed(1)}" font-size="13" font-weight="600" text-anchor="middle" fill="var(--gray-800)">${x.count}</text>`;
+        } else if (!isFuture) {
+            svg += `<text x="${cx.toFixed(1)}" y="${(PAD_T + plotH - 7).toFixed(1)}" font-size="12" text-anchor="middle" fill="var(--gray-300)">0</text>`;
         }
-        const label = wkSexMonthLabel(b.key, { month: 'short' });
-        svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="var(--gray-400)">${label}</text>`;
+        const label = new Date(year, x.m, 1).toLocaleDateString('en-US', { month: 'short' });
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 9}" font-size="12" text-anchor="middle" fill="${isFuture ? 'var(--gray-300)' : 'var(--gray-500)'}" font-weight="${isCurrent ? 700 : 500}">${label}</text>`;
     });
+
+    if (st.avg !== null) {
+        const y = yFor(st.avg);
+        svg += `<line x1="${PAD_L}" y1="${y.toFixed(1)}" x2="${PAD_L + plotW}" y2="${y.toFixed(1)}" stroke="#9d174d" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.75"/>`;
+    }
 
     svg += '</svg>';
     return svg;
+}
+
+function wkSexYearPanel() {
+    const year = wkSexYear;
+    const st = wkSexYearStats(year);
+    const years = wkSexYearsWithData();
+    const avgTxt = st.avg === null ? '—' : (st.avg >= 10 ? Math.round(st.avg) : st.avg.toFixed(1));
+    const rangeTxt = st.avg === null ? 'not enough months yet'
+        : (st.avgFrom === st.avgTo
+            ? wkSexMonthLabel(st.avgFrom, { month: 'short' })
+            : `${wkSexMonthLabel(st.avgFrom, { month: 'short' })}–${wkSexMonthLabel(st.avgTo, { month: 'short' })}`);
+    const bestTxt = st.best ? `${new Date(year, st.best.m, 1).toLocaleDateString('en-US', { month: 'long' })} · ${st.best.count}` : '—';
+
+    let html = '<div style="background:#fff;border:1px solid #f5d0e1;border-radius:14px;padding:18px 20px 12px;margin-bottom:16px;">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">';
+    html += `<h3 style="margin:0;">Intimate time in ${year}</h3>`;
+    if (years.length > 1) {
+        html += '<div style="display:flex;gap:4px;">';
+        for (const y of years) {
+            html += `<button type="button" class="btn btn-sm ${y === year ? 'btn-primary' : 'btn-secondary'}" onclick="wkSexSetYear(${y})">${y}</button>`;
+        }
+        html += '</div>';
+    }
+    html += '</div>';
+
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;">';
+    html += `<div style="background:#fdf2f8;border-radius:10px;padding:10px 14px;"><div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#9d174d;font-weight:600;">Avg per month</div><div style="font-size:30px;line-height:1.15;font-family:var(--font-display, Georgia, serif);color:var(--gray-900);">${avgTxt}</div><div style="font-size:11px;color:var(--gray-500);">${rangeTxt}</div></div>`;
+    html += `<div style="background:var(--gray-50);border-radius:10px;padding:10px 14px;"><div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray-500);font-weight:600;">Total in ${year}</div><div style="font-size:30px;line-height:1.15;font-family:var(--font-display, Georgia, serif);color:var(--gray-900);">${st.total}</div><div style="font-size:11px;color:var(--gray-500);">so far</div></div>`;
+    html += `<div style="background:var(--gray-50);border-radius:10px;padding:10px 14px;"><div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray-500);font-weight:600;">Best month</div><div style="font-size:20px;line-height:1.5;font-family:var(--font-display, Georgia, serif);color:var(--gray-900);">${bestTxt}</div></div>`;
+    html += '</div>';
+
+    html += wkSexBuildYearChart(year, st);
+    if (st.avg !== null) {
+        html += `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gray-500);margin:6px 0 4px;"><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="#9d174d" stroke-width="1.5" stroke-dasharray="5 4"/></svg>Average, ${avgTxt} a month (${rangeTxt})</div>`;
+    }
+    html += '</div>';
+    return html;
 }
 
 let wkSexMode = 'day';
@@ -1273,27 +1364,8 @@ function renderWkSex() {
     html += '</div>';
     html += '</div>';
 
-    // Frequency panel
-    if (wkAllSex.length > 0) {
-        const sinceLabel = s.daysSinceLast === null ? '—'
-                         : s.daysSinceLast === 0 ? 'today'
-                         : s.daysSinceLast === 1 ? '1 day ago'
-                         : `${s.daysSinceLast} days ago`;
-        const bestLabel = s.best ? `${wkSexMonthLabel(s.best.key, { month: 'short', year: 'numeric' })} (${s.best.count})` : '—';
-
-        html += '<div style="background:#fff7fb;border:1px solid #fbcfe8;border-radius:8px;padding:14px 16px;margin-bottom:16px;">';
-        html += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;">';
-        html += '<h3 style="margin:0;font-size:14px;color:#9d174d;">Per month · last 12 months</h3>';
-        html += `<span style="font-size:11px;color:var(--gray-500);">${s.inWindowTotal} times in total</span>`;
-        html += '</div>';
-        html += '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--gray-700);margin-bottom:10px;">';
-        html += `<div><span style="color:var(--gray-500);">Avg/month:</span> <strong>${avgFmt}</strong></div>`;
-        html += `<div><span style="color:var(--gray-500);">Best month:</span> <strong>${bestLabel}</strong></div>`;
-        html += `<div><span style="color:var(--gray-500);">Last logged day:</span> <strong>${sinceLabel}</strong></div>`;
-        html += '</div>';
-        html += wkSexBuildFreqChart(12);
-        html += '</div>';
-    }
+    // Year chart
+    if (wkAllSex.length > 0) html += wkSexYearPanel();
 
     // History
     if (wkAllSex.length === 0) {
