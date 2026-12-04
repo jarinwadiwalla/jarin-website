@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Guru theme — "Casa" layer
+   Loaded after the inline styles in index.html and only refines them:
+   palette, type, surfaces, controls. Layout sizes are left to the base
+   styles on phones; desktop-only spacing lives in the min-width block.
+   Matches the public site: warm ivory paper, sage accent, Cormorant
+   Garamond for display type.
+   ========================================================================== */
+
+:root {
+    /* Accent */
+    --primary: #56705F;          /* deep sage */
+    --dark:    #3F5547;          /* hover / pressed */
+    --light:   #E9EEE8;          /* sage wash */
+    --accent-clay: #B98A74;      /* warm highlight, used sparingly */
+    --accent-clay-light: #F4E9E2;
+
+    /* Warm paper neutrals (inline JS styles use these, so the whole app
+       shifts with them) */
+    --white:    #FFFFFF;
+    --gray-50:  #FAF7F2;
+    --gray-100: #F3EEE7;
+    --gray-200: #E8E1D8;
+    --gray-300: #D8CFC4;
+    --gray-400: #ADA296;
+    --gray-500: #82776B;
+    --gray-600: #625A50;
+    --gray-700: #4A433B;
+    --gray-800: #2F2A25;
+    --gray-900: #1F1B17;
+
+    /* Functional colors — softened, still clearly categorical */
+    --green: #4F9A76;
+    --green-light: #E3F1E9;
+    --red: #C8574D;
+    --red-light: #F8E4E1;
+    --blue: #5B82B0;
+    --blue-light: #E4ECF5;
+    --yellow: #C99A3C;
+    --yellow-light: #F8EFD9;
+    --purple: #8A73B5;
+    --purple-light: #EEE9F6;
+
+    --paper: #F7F3ED;
+    --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 9px;
+    --shadow-soft: 0 1px 2px rgba(47, 42, 37, 0.04), 0 4px 16px -6px rgba(47, 42, 37, 0.08);
+    --shadow-lift: 0 2px 4px rgba(47, 42, 37, 0.05), 0 14px 32px -12px rgba(47, 42, 37, 0.16);
+    --ring: 0 0 0 3px rgba(86, 112, 95, 0.18);
+}
+
+/* ── Page ── */
+body {
+    font-family: var(--font-ui);
+    background:
+        radial-gradient(1200px 600px at 85% -10%, rgba(185, 138, 116, 0.07), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgba(86, 112, 95, 0.06), transparent 60%),
+        var(--paper);
+    background-attachment: fixed;
+    color: var(--gray-800);
+    letter-spacing: -0.005em;
+}
+
+::selection { background: rgba(86, 112, 95, 0.18); }
+
+/* Serif only where headings are large enough to carry it; small inline-sized
+   headings (font-size set in JS) stay in the UI font. */
+h1, h2:not([style*="font-size"]), h3:not([style*="font-size"]),
+.card h2,
+.modal h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: 0.005em;
+    color: var(--gray-900);
+}
+.card h2 { font-size: 22px; line-height: 1.2; }
+h3 { font-size: 19px; line-height: 1.25; }
+h2[style*="font-size"], h3[style*="font-size"] { font-weight: 600; letter-spacing: -0.005em; color: var(--gray-900); }
+
+/* Dashboard greeting */
+.dash-welcome { margin: 6px 2px 26px; }
+.dash-welcome-title {
+    font-family: var(--font-display);
+    font-size: 40px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--gray-900);
+}
+.dash-welcome-date {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+}
+@media (max-width: 900px) {
+    .dash-welcome-title { font-size: 30px; }
+}
+
+/* ── Focus banner ── */
+#focusBanner {
+    background: linear-gradient(90deg, #F6EBDD, #F3E6E0) !important;
+    color: #7A5640 !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid rgba(185, 138, 116, 0.25) !important;
+}
+#focusBannerEditor { background: #F6EBDD !important; border-bottom-color: rgba(185, 138, 116, 0.35) !important; }
+
+/* ── Header ── */
+.header {
+    background: rgba(250, 247, 242, 0.78);
+    -webkit-backdrop-filter: saturate(150%) blur(14px);
+    backdrop-filter: saturate(150%) blur(14px);
+    border-bottom: 1px solid rgba(216, 207, 196, 0.6);
+}
+.header h1 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--gray-900);
+}
+.header h1 span {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--primary);
+}
+
+/* ── Left rail ── */
+.rail {
+    background: rgba(250, 247, 242, 0.86);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid rgba(216, 207, 196, 0.6);
+}
+.rail::before {
+    content: 'Guru';
+    display: block;
+    padding: 2px 10px 22px 44px;
+    min-height: 34px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 32px;
+    color: var(--gray-900);
+    background: url('/images/lotus-icon.png') left 8px top 0 / auto 30px no-repeat;
+}
+.rail-label {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase;
+    color: var(--gray-400) !important;
+}
+.rail .nav-tab {
+    border-radius: 10px;
+    color: var(--gray-600);
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.rail .nav-tab:hover {
+    background: rgba(86, 112, 95, 0.07);
+    color: var(--gray-900);
+}
+.rail .nav-tab.active {
+    background: var(--white);
+    color: var(--primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-soft), inset 3px 0 0 var(--primary);
+}
+
+/* Phone / tablet top tabs */
+.top-tab-item { border-radius: 999px; color: var(--gray-500); }
+.top-tab-item.active,
+.top-tab-item[aria-selected="true"] {
+    background: var(--white);
+    color: var(--primary);
+    box-shadow: var(--shadow-soft);
+}
+
+/* ── Surfaces ── */
+.card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(232, 225, 216, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+}
+
+.stat-card {
+    background: var(--white);
+    border: 1px solid rgba(232, 225, 216, 0.9);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-soft);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.stat-card .label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+}
+.stat-card .value {
+    font-family: var(--font-display);
+    font-weight: 500;
+    color: var(--gray-900);
+    font-variant-numeric: lining-nums tabular-nums;
+}
+.stat-card--clickable:hover { box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+
+.empty-state { color: var(--gray-400); font-style: italic; }
+
+/* ── Buttons ── */
+.btn {
+    border-radius: 999px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(63, 85, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.btn-primary:hover { background: var(--dark); border-color: var(--dark); }
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--gray-700);
+    border-color: var(--gray-200);
+}
+.btn-secondary:hover { background: var(--white); border-color: var(--gray-300); color: var(--gray-900); }
+
+.btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+.btn-success { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* View switchers inside tabs (Log / History / …) read as a segmented pill row */
+.wk-view-btn, .cal-view-btn, .fin-mode-btn, .media-mode-btn, .web-mode-btn, .gl-mode-btn {
+    border-radius: 999px !important;
+}
+
+/* ── Forms ── */
+input[type="text"], input[type="email"], input[type="number"], input[type="date"],
+input[type="month"], input[type="time"], input[type="search"], input[type="url"],
+select, textarea {
+    background-color: var(--white);
+    border-color: var(--gray-200);
+    border-radius: var(--radius-sm);
+    color: var(--gray-800);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary) !important;
+    box-shadow: var(--ring);
+}
+.form-group label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+}
+input::placeholder, textarea::placeholder { color: var(--gray-400); }
+
+.toggle-slider { background-color: var(--gray-300); }
+
+/* ── Overlays ── */
+.modal-overlay {
+    background: rgba(31, 27, 23, 0.28);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+.modal {
+    border-radius: 20px;
+    border: 1px solid rgba(232, 225, 216, 0.9);
+    box-shadow: 0 30px 80px -20px rgba(31, 27, 23, 0.35);
+}
+
+.toast {
+    border-radius: 999px;
+    box-shadow: var(--shadow-lift);
+    font-weight: 500;
+}
+
+.cmdk-overlay {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+/* Tables */
+table th {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    font-weight: 600;
+}
+
+/* Thin, quiet scrollbars on desktop */
+@media (hover: hover) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: rgba(130, 119, 107, 0.25); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgba(130, 119, 107, 0.4); }
+    ::-webkit-scrollbar-track { background: transparent; }
+}
+
+/* ── Desktop spacing ── */
+@media (min-width: 901px) {
+    .main { padding: 36px 44px 64px; }
+    .card { padding: 30px 32px; margin-bottom: 24px; }
+    .stat-card { padding: 18px 20px; }
+    .stat-card .value { font-size: 34px; line-height: 1.1; }
+    .header { padding: 14px 40px; }
+}
+
+/* Collapsed rail (901–1199px): keep just the lotus */
+@media (min-width: 901px) and (max-width: 1199px) {
+    .rail::before { content: ''; padding: 0 0 18px; background-position: center top; }
+}
+
+/* ── Phones ── */
+@media (max-width: 900px) {
+    .header h1 { font-size: 21px; white-space: nowrap; }
+    .header-meta { display: none; }
+    .hdr-timer-shell, .hdr-timer-start { white-space: nowrap; }
+    .stat-card .value { font-size: 26px; font-weight: 500; }
+    .rail::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}

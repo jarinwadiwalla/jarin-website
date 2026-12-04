@@ -4,8 +4,8 @@
     "start_url": "/guru/",
     "scope": "/guru/",
     "display": "standalone",
-    "background_color": "#FAFAF9",
-    "theme_color": "#5F7A6E",
+    "background_color": "#F7F3ED",
+    "theme_color": "#F7F3ED",
     "orientation": "portrait",
     "icons": [
         {
