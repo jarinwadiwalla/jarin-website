@@ -83,6 +83,7 @@ async function loadHabits() {
 
 function renderHabits() {
     renderHabitStatBar();
+    try { renderHabitProgress(); } catch (e) { console.error('renderHabitProgress error:', e); }
     if (habitView === 'today') renderHabitsToday();
     else renderHabitsStatsView();
 }
@@ -1245,4 +1246,145 @@ function manualStepEntry() {
         showToast('Steps updated', 'success');
         loadHabits();
     }).catch(() => {});
+}
+
+
+// ==================== WHERE YOU ARE (progress graph) ====================
+// Daily habits only: for each of the last 30 days, the share of habits that
+// were due that day (active, created by then, scheduled on that weekday) and
+// got done. A 7-day average line smooths it out. Below, each habit's current
+// streak against its best.
+
+let habitShowAllStreaks = false;
+
+function habitDueOn(h, d, ds) {
+    if ((h.frequency || 'daily') !== 'daily' && !h.scheduleDays) return false;
+    if (h.createdAt && h.createdAt.slice(0, 10) > ds) return false;
+    if (h.scheduleDays) {
+        const days = h.scheduleDays.split(',').map(x => x.trim().toLowerCase());
+        return days.includes(DAY_ABBRS[d.getDay()]);
+    }
+    return true;
+}
+
+function habitDailySeries(numDays) {
+    const active = habits.filter(h => h.status === 'active');
+    const byDate = {};
+    for (const l of habitLogs.concat(todayLogsData)) {
+        (byDate[l.date] = byDate[l.date] || new Set()).add(l.habitId);
+    }
+    const out = [];
+    for (let i = numDays - 1; i >= 0; i--) {
+        const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+        const ds = d.toLocaleDateString('en-CA');
+        const due = active.filter(h => habitDueOn(h, d, ds));
+        const done = due.filter(h => byDate[ds] && byDate[ds].has(h.id)).length;
+        out.push({ date: d, ds, due: due.length, done, pct: due.length ? done / due.length : null });
+    }
+    return out;
+}
+
+function habitAvg(points) {
+    const v = points.filter(p => p.pct !== null);
+    if (!v.length) return null;
+    return v.reduce((s, p) => s + p.done, 0) / Math.max(1, v.reduce((s, p) => s + p.due, 0));
+}
+
+function toggleHabitAllStreaks() {
+    habitShowAllStreaks = !habitShowAllStreaks;
+    renderHabitProgress();
+}
+
+function renderHabitProgress() {
+    const el = document.getElementById('habitProgress');
+    if (!el) return;
+    const active = habits.filter(h => h.status === 'active');
+    if (!active.length) { el.innerHTML = ''; return; }
+
+    const series = habitDailySeries(37);           // 7 extra days to seed the average
+    const days = series.slice(7);                  // last 30 days shown
+    const last7 = series.slice(-7), prev7 = series.slice(-14, -7);
+    const avg7 = habitAvg(last7), avgPrev = habitAvg(prev7), avg30 = habitAvg(days);
+    const pct = v => v === null ? '—' : Math.round(v * 100) + '%';
+    let trend = '';
+    if (avg7 !== null && avgPrev !== null) {
+        const diff = Math.round((avg7 - avgPrev) * 100);
+        trend = diff > 0 ? `<span class="hp-up">up ${diff} pts on the week before</span>`
+            : diff < 0 ? `<span class="hp-down">down ${-diff} pts on the week before</span>`
+            : '<span>level with the week before</span>';
+    }
+
+    // ── 30-day chart (SVG) ──
+    const W = Math.max(280, Math.round((el.clientWidth || 640) - 40)), H = 150, padL = 36, padR = 6, padT = 10, padB = 22;
+    const cw = (W - padL - padR) / days.length;
+    const y = v => padT + (1 - v) * (H - padT - padB);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="hp-chart" role="img" aria-label="Daily habit completion, last 30 days">`;
+    for (const g of [0, 0.5, 1]) {
+        svg += `<line x1="${padL}" x2="${W - padR}" y1="${y(g)}" y2="${y(g)}" class="hp-grid"/>`;
+        svg += `<text x="${padL - 6}" y="${y(g) + 3}" class="hp-axis" text-anchor="end">${g * 100}%</text>`;
+    }
+    days.forEach((p, i) => {
+        const x = padL + i * cw + cw * 0.18, bw = cw * 0.64;
+        const isToday = i === days.length - 1;
+        if (p.pct === null) {
+            svg += `<rect x="${x}" y="${y(0) - 2}" width="${bw}" height="2" class="hp-none"/>`;
+        } else {
+            const top = y(Math.max(p.pct, 0.015));
+            svg += `<rect x="${x}" y="${top}" width="${bw}" height="${y(0) - top}" rx="2" class="${isToday ? 'hp-bar hp-today' : 'hp-bar'}"><title>${p.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}: ${p.done} of ${p.due}${isToday ? ' so far' : ''}</title></rect>`;
+        }
+        // Label the first day, each Monday (unless it crowds "Today"), and today
+        const nearEnd = i >= days.length - 5 && !isToday;
+        if (isToday || i === 0 || (p.date.getDay() === 1 && !nearEnd && i > 2)) {
+            const lbl = isToday ? 'Today' : p.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            svg += `<text x="${isToday ? x + bw : x + bw / 2}" y="${H - 6}" class="hp-axis${isToday ? ' hp-axis-today' : ''}" text-anchor="${isToday ? 'end' : 'middle'}">${lbl}</text>`;
+        }
+    });
+    // 7-day rolling average
+    const pts = [];
+    days.forEach((p, i) => {
+        const win = series.slice(i + 1, i + 8);
+        const a = habitAvg(win);
+        if (a !== null) pts.push(`${(padL + i * cw + cw / 2).toFixed(1)},${y(a).toFixed(1)}`);
+    });
+    if (pts.length > 1) svg += `<polyline points="${pts.join(' ')}" class="hp-line"/>`;
+    svg += '</svg>';
+
+    // ── Streaks: current vs best ──
+    const unit = h => {
+        const f = h.frequency || 'daily';
+        return f === 'weekly' ? 'wk' : f === 'monthly' ? 'mo' : 'd';
+    };
+    const ranked = active.slice().sort((a, b) =>
+        (b.currentStreak || 0) - (a.currentStreak || 0) || (b.longestStreak || 0) - (a.longestStreak || 0) || a.name.localeCompare(b.name));
+    const shown = habitShowAllStreaks ? ranked : ranked.slice(0, 6);
+    const maxBest = Math.max(1, ...ranked.map(h => Math.max(h.longestStreak || 0, h.currentStreak || 0)));
+    let streaks = '';
+    for (const h of shown) {
+        const cur = h.currentStreak || 0, best = Math.max(h.longestStreak || 0, cur);
+        const atBest = cur > 0 && cur >= best;
+        streaks += `<div class="hp-streak">
+            <div class="hp-streak-name" title="${esc(h.name)}">${esc(h.name)}</div>
+            <div class="hp-streak-track" style="--best:${(best / maxBest) * 100}%;">
+                <div class="hp-streak-best"></div>
+                <div class="hp-streak-cur${atBest ? ' hp-at-best' : ''}" style="width:${(cur / maxBest) * 100}%;"></div>
+            </div>
+            <div class="hp-streak-num">${cur}<span>/${best}${unit(h)}</span>${atBest ? '<em>best</em>' : ''}</div>
+        </div>`;
+    }
+    const more = ranked.length > 6
+        ? `<button class="hp-more" onclick="toggleHabitAllStreaks()">${habitShowAllStreaks ? 'Show fewer' : `Show all ${ranked.length}`}</button>` : '';
+
+    el.innerHTML = `
+        <div class="hp-head">
+            <div>
+                <div class="hp-eyebrow">Where you are</div>
+                <div class="hp-big">${pct(avg7)} <span>of daily habits this week</span></div>
+                <div class="hp-sub">${trend}${trend ? ' · ' : ''}30-day average ${pct(avg30)}</div>
+            </div>
+            <div class="hp-legend"><span><i class="hp-key-bar"></i>Done that day</span><span><i class="hp-key-line"></i>7-day average</span></div>
+        </div>
+        ${svg}
+        <div class="hp-streaks-head"><span class="hp-eyebrow">Streaks</span><span class="hp-key-note">current / best</span></div>
+        ${streaks}
+        ${more}`;
 }
