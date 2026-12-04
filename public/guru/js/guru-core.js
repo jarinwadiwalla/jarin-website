@@ -36,7 +36,14 @@ const TAB_LOADERS = {
     meals:    () => { loadMeals(); },
 };
 
+// Tabs that were removed from guru. Their code and data stay (Office Work
+// sessions still feed Intention goal history), but they're no longer
+// reachable; anything that asks for them lands on the dashboard.
+const REMOVED_TABS = ['officework', 'media'];
+
 function switchTab(tabName) {
+    if (REMOVED_TABS.includes(tabName)) tabName = 'dashboard';
+
     // Redirect old tab names to Website sub-modes
     if (WEBSITE_SUBMODES.includes(tabName)) {
         switchTab('website');
@@ -376,7 +383,6 @@ const NAV_GROUPS = {
     today: { label: 'Today', tabs: [
         { id: 'dashboard',  label: 'Dashboard' },
         { id: 'intention',  label: 'Intention' },
-        { id: 'officework', label: 'Office Work' },
         { id: 'calendar',   label: 'Calendar' },
         { id: 'habits',     label: 'Habits' },
         { id: 'workouts',   label: 'Health' },
@@ -384,7 +390,6 @@ const NAV_GROUPS = {
     ] },
     craft: { label: 'Craft', tabs: [
         { id: 'website',  label: 'Website' },
-        { id: 'media',    label: 'Media' },
         { id: 'comments', label: 'Comments' },
     ] },
     learn: { label: 'Learn', tabs: [
@@ -493,7 +498,7 @@ document.getElementById('cmdkOverlay').addEventListener('click', (e) => {
 
 // ==================== SWIPE BETWEEN TABS ====================
 // Mirrors the rail order (top to bottom): TODAY → CRAFT → LEARN → OPERATE.
-const TAB_ORDER = ['dashboard', 'intention', 'officework', 'calendar', 'meals', 'website', 'media', 'comments', 'goldlist', 'translation', 'finances', 'tools'];
+const TAB_ORDER = ['dashboard', 'intention', 'calendar', 'meals', 'website', 'comments', 'goldlist', 'translation', 'finances', 'tools'];
 let _swipeStartX = 0;
 let _swipeStartY = 0;
 

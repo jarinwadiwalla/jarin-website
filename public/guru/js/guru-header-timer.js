@@ -87,9 +87,14 @@ function hdrActiveCategory(state) {
 }
 
 // ==================== RENDER ====================
+// The header timer belonged to the Office Work tab, which has been removed.
+// Flip this to true to bring the timer back.
+const HDR_TIMER_ENABLED = false;
+
 function hdrTimerRender() {
     const el = document.getElementById('hdrTimer');
     if (!el) return;
+    if (!HDR_TIMER_ENABLED) { el.style.display = 'none'; return; }
 
     // Hide until Office Work data has loaded at least once — otherwise the
     // dropdown is empty and "untracked" is meaningless.
