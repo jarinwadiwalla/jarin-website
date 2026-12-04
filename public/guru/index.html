@@ -2054,9 +2054,9 @@
                 <p style="font-size:12px;color:var(--gray-500);">General notes</p>
             </div>
             <div class="card" style="cursor:pointer;text-align:center;padding:24px 16px;margin-bottom:0;transition:border-color 0.2s;" onclick="switchTab('workouts')" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--gray-200)'">
-                <div style="font-size:28px;margin-bottom:6px;">&#127947;</div>
+                <div style="font-size:28px;margin-bottom:6px;">&#127807;</div>
                 <h2 style="margin-bottom:4px;">Health</h2>
-                <p style="font-size:12px;color:var(--gray-500);" id="wkCardSub">Lifts, bloodwork &amp; more</p>
+                <p style="font-size:12px;color:var(--gray-500);" id="wkCardSub">Bloodwork &amp; intimacy</p>
             </div>
         </div>
 
@@ -3707,33 +3707,12 @@
             <button class="btn btn-secondary btn-sm" onclick="switchTab('dashboard')">&larr; Dashboard</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
-            <div class="stat-card"><div class="label">This Week</div><div class="value" id="wkStatWeek">0</div></div>
-            <div class="stat-card"><div class="label">This Month</div><div class="value" id="wkStatMonth">0</div></div>
-            <div class="stat-card"><div class="label">Last Workout</div><div class="value" id="wkStatLast" style="font-size:14px;">--</div></div>
-        </div>
         <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm wk-view-btn active" data-view="log" onclick="switchWkView('log')">Log</button>
-            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="history" onclick="switchWkView('history')">History</button>
-            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="progression" onclick="switchWkView('progression')">Progression</button>
-            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="measurements" onclick="switchWkView('measurements')">Measurements</button>
-            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="bloodwork" onclick="switchWkView('bloodwork')">Bloodwork</button>
-            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="sex" onclick="switchWkView('sex')">Sex</button>
+            <button class="btn btn-secondary btn-sm wk-view-btn active" data-view="bloodwork" onclick="switchWkView('bloodwork')">Bloodwork</button>
+            <button class="btn btn-secondary btn-sm wk-view-btn" data-view="sex" onclick="switchWkView('sex')">Intimacy</button>
         </div>
         <div class="card">
-            <div class="wk-panel" id="wkPanel-log">
-                <div style="text-align:center;padding:40px;color:var(--gray-400);">Loading...</div>
-            </div>
-            <div class="wk-panel" id="wkPanel-history" style="display:none;">
-                <div style="text-align:center;padding:40px;color:var(--gray-400);">Loading...</div>
-            </div>
-            <div class="wk-panel" id="wkPanel-progression" style="display:none;">
-                <div style="text-align:center;padding:40px;color:var(--gray-400);">Loading...</div>
-            </div>
-            <div class="wk-panel" id="wkPanel-measurements" style="display:none;">
-                <div style="text-align:center;padding:40px;color:var(--gray-400);">Loading...</div>
-            </div>
-            <div class="wk-panel" id="wkPanel-bloodwork" style="display:none;">
+            <div class="wk-panel" id="wkPanel-bloodwork">
                 <div style="text-align:center;padding:40px;color:var(--gray-400);">Loading...</div>
             </div>
             <div class="wk-panel" id="wkPanel-sex" style="display:none;">

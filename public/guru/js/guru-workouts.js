@@ -87,18 +87,75 @@ let wkAllSex = [];
 let wkSexEditId = null;
 let wkBloodRanges = {};
 let wkForm = null;
-let wkView = 'log';
+let wkView = 'bloodwork';
 const WK_DRAFT_KEY = 'guru-wk-draft';
 
+// Marker catalogue, grouped the way lab reports are laid out. Ranges are the
+// adult female reference ranges from Bumi Sehat (Gianyar); each can be
+// changed by clicking it in Trends. type 'text' markers take a word result
+// (Negative, AB+, Clear…) and `normal` lists the results that count as normal.
+const BLOOD_MARKER_GROUPS = [
+    { id: 'cbc',       label: 'Complete blood count' },
+    { id: 'chemistry', label: 'Blood chemistry' },
+    { id: 'screening', label: 'Screening tests' },
+    { id: 'urine',     label: 'Urine test' },
+    { id: 'hormones',  label: 'Hormones' },
+];
+
 const BLOOD_MARKER_DEFS = {
-    free_test_ngdl:  { label: 'Free Testosterone',   unit: 'ng/dL',  defaultRange: [5, 21] },
-    free_test_pct:   { label: 'Free Testosterone %',  unit: '%',      defaultRange: [1.5, 4.0] },
-    total_test:      { label: 'Total Testosterone',   unit: 'ng/dL',  defaultRange: [264, 916] },
-    shbg:            { label: 'SHBG',                 unit: 'nmol/L', defaultRange: [16, 55] },
-    estradiol_ratio: { label: 'Estradiol Ratio',      unit: '',       defaultRange: [14, 50] },
-    estradiol:       { label: 'Estradiol',            unit: 'pg/mL',  defaultRange: [7.6, 42.6] },
-    prolactin:       { label: 'Prolactin',            unit: 'ng/mL',  defaultRange: [4, 15.2] },
-    lh:              { label: 'LH',                   unit: 'mIU/mL', defaultRange: [1.7, 8.6] },
+    // Complete blood count (Darah lengkap / CBC 3 diff)
+    wbc:        { group: 'cbc', label: 'White blood cells (WBC)',       unit: '10³/µL', defaultRange: [4, 10] },
+    rbc:        { group: 'cbc', label: 'Red blood cells (RBC)',         unit: '10⁶/µL', defaultRange: [4, 5.2] },
+    hemoglobin: { group: 'cbc', label: 'Hemoglobin',                    unit: 'g/dL',   defaultRange: [12, 16] },
+    hematocrit: { group: 'cbc', label: 'Hematocrit',                    unit: '%',      defaultRange: [36, 46] },
+    mcv:        { group: 'cbc', label: 'MCV (avg red cell size)',       unit: 'fL',     defaultRange: [80, 100] },
+    mch:        { group: 'cbc', label: 'MCH (hemoglobin per cell)',     unit: 'pg',     defaultRange: [26, 34] },
+    mchc:       { group: 'cbc', label: 'MCHC',                          unit: 'g/dL',   defaultRange: [31, 36] },
+    platelets:  { group: 'cbc', label: 'Platelets',                     unit: '10³/µL', defaultRange: [150, 450] },
+    lym_pct:    { group: 'cbc', label: 'Lymphocytes %',                 unit: '%',      defaultRange: [20, 40] },
+    mxd_pct:    { group: 'cbc', label: 'Mixed cells % (MXD)',           unit: '%',      defaultRange: [1.3, 25.9] },
+    neut_pct:   { group: 'cbc', label: 'Neutrophils %',                 unit: '%',      defaultRange: [47, 80] },
+    lym_abs:    { group: 'cbc', label: 'Lymphocytes (count)',           unit: '10³/µL', defaultRange: [1, 4] },
+    mxd_abs:    { group: 'cbc', label: 'Mixed cells (count)',           unit: '10³/µL', defaultRange: [0.1, 1.6] },
+    neut_abs:   { group: 'cbc', label: 'Neutrophils (count)',           unit: '10³/µL', defaultRange: [2.5, 7.5] },
+    rdw_cv:     { group: 'cbc', label: 'RDW-CV (red cell size spread)', unit: '%',      defaultRange: [11.6, 15.7] },
+    rdw_sd:     { group: 'cbc', label: 'RDW-SD',                        unit: 'fL',     defaultRange: [35, 47] },
+    pdw:        { group: 'cbc', label: 'PDW (platelet size spread)',    unit: 'fL',     defaultRange: [9, 13] },
+    mpv:        { group: 'cbc', label: 'MPV (avg platelet size)',       unit: 'fL',     defaultRange: [6.8, 10] },
+    p_lcr:      { group: 'cbc', label: 'P-LCR (large platelets)',       unit: '%',      defaultRange: [15, 25] },
+
+    // Blood chemistry (Kimia klinik)
+    glucose_fasting: { group: 'chemistry', label: 'Fasting blood glucose', unit: 'mg/dL', defaultRange: [70, 105] },
+
+    // Screening (Imuno-serologi)
+    hbsag:       { group: 'screening', label: 'Hepatitis B (HBsAg rapid)', type: 'text', options: ['Negative', 'Positive'], normal: ['Negative'] },
+    blood_type:  { group: 'screening', label: 'Blood type',                type: 'text', options: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] },
+    syphilis:    { group: 'screening', label: 'Syphilis (rapid)',          type: 'text', options: ['Negative', 'Positive'], normal: ['Negative'] },
+    hiv:         { group: 'screening', label: 'HIV (rapid screen)',        type: 'text', options: ['Non-reactive', 'Reactive'], normal: ['Non-reactive'] },
+
+    // Urine test (Urinalisa)
+    urine_color:        { group: 'urine', label: 'Color',            type: 'text', options: ['Light yellow', 'Yellow', 'Dark yellow', 'Amber', 'Red', 'Brown'], normal: ['Light yellow', 'Yellow', 'Dark yellow'] },
+    urine_clarity:      { group: 'urine', label: 'Clarity',          type: 'text', options: ['Clear', 'Slightly cloudy', 'Cloudy'], normal: ['Clear'] },
+    urine_sg:           { group: 'urine', label: 'Specific gravity', unit: '',  defaultRange: [1.003, 1.030] },
+    urine_ph:           { group: 'urine', label: 'pH',               unit: '',  defaultRange: [4.5, 8.0] },
+    urine_leukocytes:   { group: 'urine', label: 'White blood cells', type: 'text', options: ['Negative', 'Trace', '1+', '2+', '3+'], normal: ['Negative'] },
+    urine_nitrite:      { group: 'urine', label: 'Nitrite',          type: 'text', options: ['Negative', 'Positive'], normal: ['Negative'] },
+    urine_protein:      { group: 'urine', label: 'Protein',          type: 'text', options: ['Negative', 'Trace', '1+', '2+', '3+'], normal: ['Negative'] },
+    urine_glucose:      { group: 'urine', label: 'Glucose',          type: 'text', options: ['Negative', 'Trace', '1+', '2+', '3+'], normal: ['Negative'] },
+    urine_ketones:      { group: 'urine', label: 'Ketones',          type: 'text', options: ['Negative', 'Trace', '1+', '2+', '3+'], normal: ['Negative'] },
+    urine_urobilinogen: { group: 'urine', label: 'Urobilinogen',     type: 'text', options: ['Negative', 'Normal', '1+', '2+'], normal: ['Negative', 'Normal'] },
+    urine_bilirubin:    { group: 'urine', label: 'Bilirubin',        type: 'text', options: ['Negative', '1+', '2+', '3+'], normal: ['Negative'] },
+    urine_blood:        { group: 'urine', label: 'Blood',            type: 'text', options: ['Negative', 'Trace', '1+', '2+', '3+'], normal: ['Negative'] },
+
+    // Hormones (kept from the original panel)
+    free_test_ngdl:  { group: 'hormones', label: 'Free Testosterone',   unit: 'ng/dL',  defaultRange: [5, 21] },
+    free_test_pct:   { group: 'hormones', label: 'Free Testosterone %', unit: '%',      defaultRange: [1.5, 4.0] },
+    total_test:      { group: 'hormones', label: 'Total Testosterone',  unit: 'ng/dL',  defaultRange: [264, 916] },
+    shbg:            { group: 'hormones', label: 'SHBG',                unit: 'nmol/L', defaultRange: [16, 55] },
+    estradiol_ratio: { group: 'hormones', label: 'Estradiol Ratio',     unit: '',       defaultRange: [14, 50] },
+    estradiol:       { group: 'hormones', label: 'Estradiol',           unit: 'pg/mL',  defaultRange: [7.6, 42.6] },
+    prolactin:       { group: 'hormones', label: 'Prolactin',           unit: 'ng/mL',  defaultRange: [4, 15.2] },
+    lh:              { group: 'hormones', label: 'LH',                  unit: 'mIU/mL', defaultRange: [1.7, 8.6] },
 };
 
 function switchWkView(view) {
@@ -113,30 +170,21 @@ function switchWkView(view) {
     if (view === 'sex') renderWkSex();
 }
 
+// Health tab: Bloodwork and Intimacy. (Workout log, history, progression and
+// measurements were removed from the tab; their code and data are kept.)
 async function loadWorkouts() {
     try {
-        const [wkData, mData, bmData, sxData, settingsData] = await Promise.all([
-            apiFetch('/api/workouts'),
-            apiFetch('/api/measurements'),
+        const [bmData, sxData, settingsData] = await Promise.all([
             apiFetch('/api/blood-markers').catch(() => ({ markers: [] })),
             apiFetch('/api/sex').catch(() => ({ entries: [] })),
             apiFetch('/api/settings').catch(() => ({})),
         ]);
-        wkAllWorkouts = wkData.workouts || [];
-        wkAllMeasurements = mData.measurements || [];
         wkAllBloodMarkers = bmData.markers || [];
         wkAllSex = sxData.entries || [];
         wkBloodRanges = settingsData.bloodMarkerRanges || {};
-        const stats = wkData.stats || {};
-
-        document.getElementById('wkStatWeek').textContent = stats.thisWeek || 0;
-        document.getElementById('wkStatMonth').textContent = stats.thisMonth || 0;
-        document.getElementById('wkStatLast').textContent = stats.lastWorkout || '--';
-
-        renderWkForm();
-        renderWkHistory();
+        switchWkView(wkView);
     } catch (e) {
-        document.getElementById('wkPanel-history').innerHTML = '<div class="empty-state"><p>Failed to load workouts.</p></div>';
+        document.getElementById('wkPanel-bloodwork').innerHTML = '<div class="empty-state"><p>Failed to load.</p></div>';
     }
 }
 
@@ -856,78 +904,133 @@ function getBloodRange(marker) {
     return def ? def.defaultRange : [0, 100];
 }
 
+function bmIsText(key) { return BLOOD_MARKER_DEFS[key]?.type === 'text'; }
+
+// 'ok' | 'low' | 'high' | 'flag' (abnormal text) | 'info' (no normal defined)
+function bmStatus(row) {
+    const def = BLOOD_MARKER_DEFS[row.marker];
+    if (!def) return 'info';
+    if (def.type === 'text') {
+        if (!def.normal) return 'info';
+        const v = (row.textValue || '').trim().toLowerCase();
+        return def.normal.some(n => n.toLowerCase() === v) ? 'ok' : 'flag';
+    }
+    const [lo, hi] = getBloodRange(row.marker);
+    if (row.value < lo) return 'low';
+    if (row.value > hi) return 'high';
+    return 'ok';
+}
+
+function bmDisplayValue(row) {
+    return bmIsText(row.marker) ? (row.textValue || '') : String(row.value);
+}
+
 function renderWkBloodwork() {
     const container = document.getElementById('wkPanel-bloodwork');
+    const today = new Date().toISOString().split('T')[0];
+    let html = '';
 
-    let html = '<h3 style="margin-bottom:12px;">Log Blood Panel</h3>';
-    html += '<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:16px;margin-bottom:20px;">';
-    html += '<div class="form-row" style="gap:8px;margin-bottom:8px;"><div class="form-group" style="flex:1;max-width:180px;"><label>Date</label><input type="date" id="bmDate" value="' + new Date().toISOString().split('T')[0] + '"></div></div>';
-    html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;">';
-    for (const [key, def] of Object.entries(BLOOD_MARKER_DEFS)) {
-        html += `<div class="form-group" style="margin:0;"><label style="font-size:11px;">${escapeHtml(def.label)} <span style="color:var(--gray-400);">(${escapeHtml(def.unit)})</span></label><input type="number" step="0.01" id="bm-${key}" placeholder="${def.defaultRange[0]}–${def.defaultRange[1]}" style="padding:6px 8px;font-size:13px;"></div>`;
-    }
-    html += '</div>';
-    html += '<div class="form-group" style="margin-top:8px;"><label style="font-size:11px;">Notes</label><input type="text" id="bmNotes" placeholder="Lab name, fasting, etc." style="padding:6px 8px;font-size:13px;"></div>';
-    html += '<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="saveBloodPanel()">Save Panel</button><button class="btn btn-secondary btn-sm" onclick="clearBloodForm()">Clear</button></div>';
-    html += '</div>';
-
-    // Trend charts
-    const markerKeys = Object.keys(BLOOD_MARKER_DEFS);
-    const byMarker = {};
-    for (const row of wkAllBloodMarkers) {
-        if (!byMarker[row.marker]) byMarker[row.marker] = [];
-        byMarker[row.marker].push(row);
-    }
-
-    const hasAnyData = markerKeys.some(k => byMarker[k] && byMarker[k].length > 0);
-    if (hasAnyData) {
-        html += '<h3 style="margin-bottom:4px;">Trends</h3>';
-        html += '<p style="font-size:12px;color:var(--gray-400);margin-bottom:12px;">Green band = healthy range. Click range values to edit.</p>';
-
-        for (const key of markerKeys) {
-            const readings = byMarker[key];
-            if (!readings || readings.length === 0) continue;
-            const def = BLOOD_MARKER_DEFS[key];
-            const range = getBloodRange(key);
-            const points = readings.slice().reverse().map(r => ({ date: r.date, value: r.value }));
-
-            html += '<div class="wk-chart-block">';
-            html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">`;
-            html += `<h3 style="font-size:14px;margin:0;">${escapeHtml(def.label)} <span style="font-weight:400;color:var(--gray-400);font-size:12px;">${escapeHtml(def.unit)}</span></h3>`;
-            html += `<span style="font-size:11px;color:var(--gray-400);cursor:pointer;" onclick="editBloodRange('${key}')" title="Click to edit range">Range: <span style="color:#10b981;font-weight:600;" id="bmRange-${key}">${range[0]}–${range[1]}</span></span>`;
-            html += '</div>';
-            html += wkBuildBloodChart(points, '#3b82f6', range);
-            html += '</div>';
-        }
-    }
-
-    // History by date
+    // ── Latest panel, grouped, with flags ──
     const dates = [...new Set(wkAllBloodMarkers.map(r => r.date))].sort().reverse();
     if (dates.length > 0) {
-        html += '<h3 style="margin-top:24px;margin-bottom:12px;">Panel History</h3>';
         for (const date of dates) {
-            const dateLabel = new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             const rows = wkAllBloodMarkers.filter(r => r.date === date);
-            const notes = rows[0]?.notes || '';
-            html += `<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:12px;margin-bottom:8px;">`;
-            html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">`;
-            html += `<strong style="font-size:14px;">${dateLabel}</strong>`;
-            html += `<div style="display:flex;gap:4px;"><button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="editBloodPanel('${date}')">Edit</button><button class="btn" style="padding:3px 8px;font-size:11px;background:var(--red);color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="deleteBloodPanel('${date}')">Delete</button></div>`;
+            const notes = rows.find(r => r.notes)?.notes || '';
+            const dateLabel = new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+            const order = Object.keys(BLOOD_MARKER_DEFS);
+            const flagged = rows.filter(r => ['low', 'high', 'flag'].includes(bmStatus(r)))
+                .sort((a, b) => order.indexOf(a.marker) - order.indexOf(b.marker));
+
+            html += '<div style="border:1px solid var(--gray-200);border-radius:12px;padding:16px 18px;margin-bottom:16px;background:var(--white);">';
+            html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">';
+            html += `<div><h3 style="margin:0;">${dateLabel}</h3>`;
+            if (notes) html += `<div style="font-size:12px;color:var(--gray-500);margin-top:2px;">${escapeHtml(notes)}</div>`;
             html += '</div>';
-            html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px;font-size:13px;">';
-            for (const r of rows) {
-                const def = BLOOD_MARKER_DEFS[r.marker];
-                if (!def) continue;
-                const range = getBloodRange(r.marker);
-                const inRange = r.value >= range[0] && r.value <= range[1];
-                const color = inRange ? '#10b981' : '#ef4444';
-                html += `<div><span style="color:var(--gray-500);">${escapeHtml(def.label)}:</span> <span style="font-weight:600;color:${color};">${r.value}</span> <span style="font-size:11px;color:var(--gray-400);">${escapeHtml(def.unit)}</span></div>`;
+            html += `<div style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm" onclick="editBloodPanel('${date}')">Edit</button><button class="btn btn-sm" style="background:var(--red);color:#fff;border-color:var(--red);" onclick="deleteBloodPanel('${date}')">Delete</button></div>`;
+            html += '</div>';
+
+            if (flagged.length) {
+                html += '<div style="background:#fdf2f2;border:1px solid #f5d5d1;border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:13px;">';
+                html += `<div style="font-weight:600;color:#9b3b32;margin-bottom:4px;">${flagged.length} outside the normal range</div>`;
+                html += flagged.map(r => {
+                    const def = BLOOD_MARKER_DEFS[r.marker];
+                    const st = bmStatus(r);
+                    const word = st === 'high' ? 'high' : st === 'low' ? 'low' : 'abnormal';
+                    const unit = def.unit ? ' ' + def.unit : '';
+                    return `<div>${escapeHtml(def.label)}: <strong>${escapeHtml(bmDisplayValue(r))}${escapeHtml(unit)}</strong> <span style="color:#9b3b32;">(${word})</span></div>`;
+                }).join('');
+                html += '</div>';
+            } else {
+                html += '<div style="font-size:13px;color:#3f7d5c;margin:8px 0 4px;">Everything within the normal range.</div>';
+            }
+
+            for (const g of BLOOD_MARKER_GROUPS) {
+                const gRows = rows.filter(r => BLOOD_MARKER_DEFS[r.marker]?.group === g.id)
+                    .sort((a, b) => Object.keys(BLOOD_MARKER_DEFS).indexOf(a.marker) - Object.keys(BLOOD_MARKER_DEFS).indexOf(b.marker));
+                if (!gRows.length) continue;
+                html += `<details style="margin-top:10px;" ${dates[0] === date ? 'open' : ''}><summary style="cursor:pointer;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--gray-500);padding:4px 0;">${escapeHtml(g.label)} · ${gRows.length}</summary>`;
+                html += '<div style="display:grid;grid-template-columns:1fr auto;gap:2px 16px;font-size:13px;margin-top:6px;">';
+                for (const r of gRows) {
+                    const def = BLOOD_MARKER_DEFS[r.marker];
+                    const st = bmStatus(r);
+                    const color = st === 'ok' ? 'var(--gray-800)' : st === 'info' ? 'var(--gray-800)' : '#b4443a';
+                    const mark = st === 'high' ? ' ↑' : st === 'low' ? ' ↓' : st === 'flag' ? ' !' : '';
+                    const range = def.type === 'text'
+                        ? (def.normal ? def.normal.join(' / ') : '')
+                        : getBloodRange(r.marker).join('–');
+                    html += `<div style="padding:5px 0;border-bottom:1px solid var(--gray-100);">${escapeHtml(def.label)}<div style="font-size:11px;color:var(--gray-400);">${range ? 'Normal: ' + escapeHtml(range) + (def.unit ? ' ' + escapeHtml(def.unit) : '') : ''}</div></div>`;
+                    html += `<div style="padding:5px 0;border-bottom:1px solid var(--gray-100);text-align:right;font-weight:600;color:${color};white-space:nowrap;">${escapeHtml(bmDisplayValue(r))}${mark}${def.unit && def.type !== 'text' ? ` <span style="font-weight:400;font-size:11px;color:var(--gray-400);">${escapeHtml(def.unit)}</span>` : ''}</div>`;
+                }
+                html += '</div></details>';
             }
             html += '</div>';
-            if (notes) html += `<div style="font-size:12px;color:var(--gray-400);margin-top:4px;">${escapeHtml(notes)}</div>`;
+        }
+    } else {
+        html += '<div class="empty-state" style="text-align:center;padding:24px;">No lab results yet.</div>';
+    }
+
+    // ── Trends: numeric markers with 2+ readings ──
+    const byMarker = {};
+    for (const row of wkAllBloodMarkers) (byMarker[row.marker] = byMarker[row.marker] || []).push(row);
+    const trendKeys = Object.keys(BLOOD_MARKER_DEFS).filter(k => !bmIsText(k) && (byMarker[k] || []).length >= 2);
+    if (trendKeys.length) {
+        html += '<h3 style="margin:24px 0 4px;">Trends</h3>';
+        html += '<p style="font-size:12px;color:var(--gray-400);margin-bottom:12px;">Green band = normal range. Click a range to change it.</p>';
+        for (const key of trendKeys) {
+            const def = BLOOD_MARKER_DEFS[key];
+            const range = getBloodRange(key);
+            const points = byMarker[key].slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => ({ date: r.date, value: r.value }));
+            html += '<div class="wk-chart-block">';
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">';
+            html += `<h3 style="font-size:14px;margin:0;">${escapeHtml(def.label)} <span style="font-weight:400;color:var(--gray-400);font-size:12px;">${escapeHtml(def.unit)}</span></h3>`;
+            html += `<span style="font-size:11px;color:var(--gray-400);cursor:pointer;" onclick="editBloodRange('${key}')" title="Click to edit range">Range: <span style="color:#10b981;font-weight:600;">${range[0]}–${range[1]}</span></span>`;
+            html += '</div>';
+            html += wkBuildBloodChart(points, '#5B82B0', range);
             html += '</div>';
         }
     }
+
+    // ── Add / edit form ──
+    html += '<details id="bmFormWrap" style="margin-top:24px;"><summary style="cursor:pointer;font-weight:600;">Add or edit a lab report</summary>';
+    html += '<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:10px;padding:16px;margin-top:10px;">';
+    html += `<div class="form-row" style="gap:8px;margin-bottom:8px;"><div class="form-group" style="flex:1;max-width:180px;"><label>Date</label><input type="date" id="bmDate" value="${today}"></div></div>`;
+    for (const g of BLOOD_MARKER_GROUPS) {
+        html += `<div style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--gray-500);margin:14px 0 6px;">${escapeHtml(g.label)}</div>`;
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;">';
+        for (const [key, def] of Object.entries(BLOOD_MARKER_DEFS)) {
+            if (def.group !== g.id) continue;
+            const label = `${escapeHtml(def.label)}${def.unit ? ` <span style="color:var(--gray-400);">(${escapeHtml(def.unit)})</span>` : ''}`;
+            if (def.type === 'text') {
+                html += `<div class="form-group" style="margin:0;"><label style="font-size:11px;">${label}</label><input type="text" id="bm-${key}" list="bmOpts-${key}" placeholder="${escapeHtml((def.normal || def.options)[0])}" style="padding:6px 8px;font-size:13px;"><datalist id="bmOpts-${key}">${def.options.map(o => `<option value="${escapeHtml(o)}">`).join('')}</datalist></div>`;
+            } else {
+                html += `<div class="form-group" style="margin:0;"><label style="font-size:11px;">${label}</label><input type="number" step="any" id="bm-${key}" placeholder="${def.defaultRange[0]}–${def.defaultRange[1]}" style="padding:6px 8px;font-size:13px;"></div>`;
+            }
+        }
+        html += '</div>';
+    }
+    html += '<div class="form-group" style="margin-top:12px;"><label style="font-size:11px;">Notes</label><input type="text" id="bmNotes" placeholder="Lab, doctor, fasting…" style="padding:6px 8px;font-size:13px;"></div>';
+    html += '<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="saveBloodPanel()">Save report</button><button class="btn btn-secondary btn-sm" onclick="clearBloodForm()">Clear</button></div>';
+    html += '</div></details>';
 
     container.innerHTML = html;
 }
@@ -1005,26 +1108,16 @@ async function saveBloodPanel() {
     const entries = [];
     for (const key of Object.keys(BLOOD_MARKER_DEFS)) {
         const el = document.getElementById('bm-' + key);
-        if (el && el.value) entries.push({ marker: key, value: parseFloat(el.value) });
+        if (!el || !el.value.trim()) continue;
+        if (bmIsText(key)) entries.push({ marker: key, text: el.value.trim() });
+        else entries.push({ marker: key, value: parseFloat(el.value) });
     }
-
-    if (entries.length === 0) { showToast('Enter at least one marker', 'error'); return; }
-
+    if (entries.length === 0) { showToast('Enter at least one result', 'error'); return; }
     const notes = document.getElementById('bmNotes').value.trim();
 
     try {
-        await apiFetch('/api/blood-markers', {
-            method: 'POST',
-            body: JSON.stringify({ date, entries, notes }),
-        });
-        showToast('Blood panel saved!', 'success');
-        // Clear form
-        for (const key of Object.keys(BLOOD_MARKER_DEFS)) {
-            const el = document.getElementById('bm-' + key);
-            if (el) el.value = '';
-        }
-        document.getElementById('bmNotes').value = '';
-        // Reload
+        await apiFetch('/api/blood-markers', { method: 'POST', body: JSON.stringify({ date, entries, notes }) });
+        showToast('Lab report saved', 'success');
         const bmData = await apiFetch('/api/blood-markers');
         wkAllBloodMarkers = bmData.markers || [];
         renderWkBloodwork();
@@ -1033,10 +1126,10 @@ async function saveBloodPanel() {
 
 function deleteBloodPanel(date) {
     const dateLabel = new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    openModal('Delete Blood Panel', `Delete all markers for ${dateLabel}?`, 'Delete', 'btn-danger', async () => {
+    openModal('Delete Lab Report', `Delete all results for ${dateLabel}?`, 'Delete', 'btn-danger', async () => {
         try {
             await apiFetch('/api/blood-markers', { method: 'DELETE', body: JSON.stringify({ date }) });
-            showToast('Panel deleted', 'success');
+            showToast('Report deleted', 'success');
             const bmData = await apiFetch('/api/blood-markers');
             wkAllBloodMarkers = bmData.markers || [];
             renderWkBloodwork();
@@ -1047,18 +1140,18 @@ function deleteBloodPanel(date) {
 function editBloodPanel(date) {
     const rows = wkAllBloodMarkers.filter(r => r.date === date);
     if (!rows.length) return;
-    // Clear form first
+    const wrap = document.getElementById('bmFormWrap');
+    if (wrap) wrap.open = true;
     for (const key of Object.keys(BLOOD_MARKER_DEFS)) {
         const el = document.getElementById('bm-' + key);
         if (el) el.value = '';
     }
-    // Fill in values from the panel
     document.getElementById('bmDate').value = date;
     for (const r of rows) {
         const el = document.getElementById('bm-' + r.marker);
-        if (el) el.value = r.value;
+        if (el) el.value = bmDisplayValue(r);
     }
-    document.getElementById('bmNotes').value = rows[0]?.notes || '';
+    document.getElementById('bmNotes').value = rows.find(r => r.notes)?.notes || '';
     document.getElementById('bmDate').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
